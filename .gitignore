@@ -1,0 +1,5 @@
+# Local browser profile from headless testing, tool caches, OS files
+chrome/
+.impeccable/
+.DS_Store
+*.log
