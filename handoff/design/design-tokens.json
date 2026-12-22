@@ -1,0 +1,447 @@
+{
+  "$schema_note": "The McLaughlin Times design tokens v1. Flat DTCG-style groups; every leaf has $value. CSS equivalents live in design/tokens.css.",
+  "meta": {
+    "name": "The McLaughlin Times — Archival Maritime Broadsheet × Arena Modernism × Sculptural Mineral Restraint",
+    "version": "1.1.0",
+    "date": "2026-12-21",
+    "continuity": "Evolves the Edition 01 v2 print palette (paper #FAF8F4, crimson #A61C1C) toward plaster #F5F2EB and vermilion #A6261E.",
+    "changelog": "1.1.0 (Dec 21, 2026): ASCII art layer, archvform archive-plate treatment, Designeer-inspired catalogue controls."
+  },
+  "color": {
+    "light": {
+      "paper": {
+        "$value": "#F5F2EB",
+        "$description": "Archival paper / plaster. Page ground."
+      },
+      "linen": {
+        "$value": "#EDE8DF",
+        "$description": "Warm linen. Plate mats, inset panels, table stripes. Never a floating card."
+      },
+      "ink": {
+        "$value": "#121210",
+        "$description": "Deep iron-gall ink. Body text, masthead, primary rules."
+      },
+      "graphite": {
+        "$value": "#4A4B47",
+        "$description": "Slate graphite. Captions, credits, secondary text."
+      },
+      "maritime": {
+        "$value": "#1E3A4C",
+        "$description": "North-Atlantic slate. Structural and cartographic secondary accent: section indices, coordinate lines, links, chart lines."
+      },
+      "vermilion": {
+        "$value": "#A6261E",
+        "$description": "Signal vermilion. ONLY live wire indices, primary-source (Tier 1) badges, critical market deltas."
+      },
+      "rule": {
+        "$value": "#CFCBC2",
+        "$description": "Hairline rule on paper (carried from v2 print)."
+      },
+      "ruleStrong": {
+        "$value": "#121210",
+        "$description": "Heavy rule, 2px dateline rule."
+      },
+      "plateMat": {
+        "$value": "#EDE8DF",
+        "$description": "Mat behind photography."
+      },
+      "focus": {
+        "$value": "#1E3A4C",
+        "$description": "Keyboard focus ring, 2px."
+      },
+      "asciiInk": {
+        "$value": "#3A3B37",
+        "$description": "ASCII art ink, Light weight: one step softer than body ink, still 8.9:1 on paper."
+      }
+    },
+    "nightWatch": {
+      "paper": {
+        "$value": "#0F1215",
+        "$description": "Deep slate-charcoal ground."
+      },
+      "linen": {
+        "$value": "#161B20",
+        "$description": "Raised panel, one step above ground."
+      },
+      "ink": {
+        "$value": "#EAE6DD",
+        "$description": "Chalk ink."
+      },
+      "graphite": {
+        "$value": "#A6A39B",
+        "$description": "Secondary text."
+      },
+      "maritime": {
+        "$value": "#8FB3C7",
+        "$description": "Lightened slate, legible on dark ground."
+      },
+      "vermilion": {
+        "$value": "#E2685C",
+        "$description": "Lightened signal, same restricted uses."
+      },
+      "rule": {
+        "$value": "#262C33",
+        "$description": "Hairline rules."
+      },
+      "ruleStrong": {
+        "$value": "#EAE6DD",
+        "$description": "Heavy rules."
+      },
+      "plateMat": {
+        "$value": "#161B20"
+      },
+      "focus": {
+        "$value": "#8FB3C7"
+      },
+      "asciiInk": {
+        "$value": "#EAE6DD",
+        "$description": "Luminous parchment ASCII ink on slate-charcoal."
+      }
+    }
+  },
+  "font": {
+    "mastheadBlackletter": {
+      "$value": "\"UnifrakturMaguntia\", \"Old English Text MT\", serif",
+      "$description": "Masthead only, print/PDF and large web masthead."
+    },
+    "mastheadSerif": {
+      "$value": "\"Instrument Serif\", \"Playfair Display\", Georgia, serif",
+      "$description": "Alternative masthead for compact/mobile headers and app chrome."
+    },
+    "editorial": {
+      "$value": "\"Newsreader\", \"Newsreader 16pt\", Georgia, \"Times New Roman\", serif",
+      "$description": "Headlines, decks, body, captions. Use optical sizing."
+    },
+    "ui": {
+      "$value": "\"Inter\", \"Inter Tight\", system-ui, -apple-system, sans-serif",
+      "$description": "Kickers, section labels, navigation, buttons."
+    },
+    "mono": {
+      "$value": "\"IBM Plex Mono\", ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+      "$description": "Telemetry, coordinates, market levels, timestamps, plate numbers."
+    }
+  },
+  "type": {
+    "masthead": {
+      "$value": {
+        "size": "clamp(3.25rem, 7vw, 6.5rem)",
+        "lineHeight": 0.95,
+        "weight": 400
+      }
+    },
+    "headlineXl": {
+      "$value": {
+        "size": "clamp(2.25rem, 4vw, 3.75rem)",
+        "lineHeight": 1.02,
+        "weight": 500,
+        "tracking": "-0.015em"
+      }
+    },
+    "headlineL": {
+      "$value": {
+        "size": "clamp(1.75rem, 2.6vw, 2.5rem)",
+        "lineHeight": 1.08,
+        "weight": 500,
+        "tracking": "-0.01em"
+      }
+    },
+    "headlineM": {
+      "$value": {
+        "size": "1.5rem",
+        "lineHeight": 1.15,
+        "weight": 500
+      }
+    },
+    "deck": {
+      "$value": {
+        "size": "1.1875rem",
+        "lineHeight": 1.35,
+        "weight": 400,
+        "style": "italic"
+      }
+    },
+    "body": {
+      "$value": {
+        "size": "1.0625rem",
+        "lineHeight": 1.55,
+        "weight": 400,
+        "measure": "62ch"
+      }
+    },
+    "caption": {
+      "$value": {
+        "size": "0.8125rem",
+        "lineHeight": 1.4,
+        "weight": 400
+      }
+    },
+    "kicker": {
+      "$value": {
+        "size": "0.6875rem",
+        "lineHeight": 1.2,
+        "weight": 600,
+        "tracking": "0.14em",
+        "transform": "uppercase"
+      }
+    },
+    "index": {
+      "$value": {
+        "size": "0.75rem",
+        "lineHeight": 1,
+        "weight": 500,
+        "tracking": "0.08em"
+      }
+    },
+    "telemetry": {
+      "$value": {
+        "size": "0.75rem",
+        "lineHeight": 1.35,
+        "weight": 400,
+        "tracking": "0.02em",
+        "numeric": "tabular-nums"
+      }
+    },
+    "dropCap": {
+      "$value": {
+        "lines": 3,
+        "weight": 500,
+        "paddingRight": "0.08em",
+        "font": "editorial"
+      }
+    }
+  },
+  "space": {
+    "0": {
+      "$value": "0"
+    },
+    "1": {
+      "$value": "0.25rem"
+    },
+    "2": {
+      "$value": "0.5rem"
+    },
+    "3": {
+      "$value": "0.75rem"
+    },
+    "4": {
+      "$value": "1rem"
+    },
+    "5": {
+      "$value": "1.5rem"
+    },
+    "6": {
+      "$value": "2rem"
+    },
+    "7": {
+      "$value": "3rem"
+    },
+    "8": {
+      "$value": "4.5rem"
+    }
+  },
+  "grid": {
+    "columns": {
+      "$value": 12
+    },
+    "gutter": {
+      "$value": "1.5rem"
+    },
+    "margin": {
+      "$value": "clamp(1rem, 4vw, 3.5rem)"
+    },
+    "maxWidth": {
+      "$value": "1440px"
+    },
+    "baseline": {
+      "$value": "0.25rem"
+    },
+    "measure": {
+      "$value": "62ch"
+    }
+  },
+  "rule": {
+    "hairline": {
+      "$value": "0.5px"
+    },
+    "medium": {
+      "$value": "1px"
+    },
+    "heavy": {
+      "$value": "2px"
+    },
+    "dateline": {
+      "$value": "2px solid var(--mt-rule-strong) above, 0.5px solid var(--mt-rule-strong) below, 2px gap",
+      "$description": "Double-hairline dateline rule."
+    }
+  },
+  "radius": {
+    "none": {
+      "$value": "0"
+    },
+    "plate": {
+      "$value": "0"
+    },
+    "max": {
+      "$value": "2px",
+      "$description": "Hard ceiling for any corner. No pills, no rounded cards."
+    }
+  },
+  "plate": {
+    "border": {
+      "$value": "0.5px solid var(--mt-rule)"
+    },
+    "matPadding": {
+      "$value": "0.5rem"
+    },
+    "numberFormat": {
+      "$value": "PLATE 01"
+    },
+    "badges": {
+      "$value": [
+        "REAL PHOTOGRAPH",
+        "SATELLITE OBSERVATION",
+        "TELESCOPE OBSERVATION",
+        "CONCEPTUAL RENDERING",
+        "PRIMARY CLIP",
+        "OFFICIAL EMBED"
+      ]
+    }
+  },
+  "motion": {
+    "pageTurnDuration": {
+      "$value": "620ms"
+    },
+    "pageTurnEasing": {
+      "$value": "cubic-bezier(0.22, 0.61, 0.36, 1)"
+    },
+    "uiDuration": {
+      "$value": "160ms"
+    },
+    "uiEasing": {
+      "$value": "cubic-bezier(0.2, 0, 0, 1)"
+    },
+    "spineShadow": {
+      "$value": "linear-gradient(to right, rgba(18,18,16,0.10), rgba(18,18,16,0) 6%)"
+    },
+    "reducedMotion": {
+      "$value": "instant cut, 0ms, no transform"
+    }
+  },
+  "ascii": {
+    "font": {
+      "$value": "{font.mono}"
+    },
+    "cellAspect": {
+      "$value": 0.6,
+      "$description": "IBM Plex Mono advance 0.6em; rows = cols x (h/w) x 0.6 at line-height 1."
+    },
+    "lineHeight": {
+      "$value": 1.0
+    },
+    "letterSpacing": {
+      "$value": "0"
+    },
+    "weightLight": {
+      "$value": 300,
+      "$description": "Light theme plates and emblems."
+    },
+    "weightNight": {
+      "$value": 400,
+      "$description": "Night Watch, so chalk strokes stay luminous."
+    },
+    "ramps": {
+      "$value": {
+        "sparse": " .:*#",
+        "editorial": " .:=+*#",
+        "standard": " .:-=+*#%@",
+        "dither": " .:#"
+      }
+    },
+    "columns": {
+      "$value": {
+        "emblem": [
+          16,
+          33
+        ],
+        "plate": [
+          64,
+          80
+        ],
+        "plateMobile": [
+          40,
+          48
+        ],
+        "max": 100
+      }
+    },
+    "minFontPx": {
+      "$value": 6
+    },
+    "maxFontPx": {
+      "$value": 14
+    },
+    "whiteSpace": {
+      "$value": "pre"
+    },
+    "rules": {
+      "$value": [
+        "printable ASCII only (checked by scripts/ascii_plate.py check)",
+        "never let lines wrap: white-space: pre plus horizontal scroll or container-scaled font",
+        "decorative emblems are aria-hidden; plates carry role=img and an aria-label plus visible caption and credit",
+        "never the only carrier of information"
+      ]
+    }
+  },
+  "archivePlate": {
+    "inspiration": "@archvform liked posts: stacked photographic pairs with a centred bold white uppercase title on the seam",
+    "titleFont": {
+      "$value": "{font.ui}"
+    },
+    "titleWeight": {
+      "$value": 700
+    },
+    "titleTransform": {
+      "$value": "uppercase"
+    },
+    "titleSize": {
+      "$value": "clamp(1.25rem, 3.2cqw + 0.6rem, 2.5rem)"
+    },
+    "titleColor": {
+      "$value": "#FFFFFF"
+    },
+    "titleTracking": {
+      "$value": "0.01em"
+    },
+    "seam": {
+      "$value": "0"
+    },
+    "ratio": {
+      "$value": "4 / 5"
+    },
+    "legibilityScrim": {
+      "$value": "optional flat rgba(0,0,0,0.28) band behind the title only when contrast against the photo is below 4.5:1; no gradient"
+    }
+  },
+  "catalogue": {
+    "inspiration": "designeer.xyz: chip filters, search, masonry of visual finds, favourites, folders, motion previews",
+    "chipHeight": {
+      "$value": "1.75rem"
+    },
+    "chipRadius": {
+      "$value": "0"
+    },
+    "chipBorder": {
+      "$value": "0.5px solid var(--mt-rule)"
+    },
+    "chipActive": {
+      "$value": "background var(--mt-ink), color var(--mt-paper)"
+    },
+    "gridGap": {
+      "$value": "1px",
+      "$description": "Hairline gutters so tiles share rules like a contact sheet."
+    },
+    "previewAspect": {
+      "$value": "4 / 5"
+    }
+  }
+}

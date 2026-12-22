@@ -1,0 +1,132 @@
+/* The McLaughlin Times · the desk (desk.js). One WebGL scene: the desk surface, the magazine, the
+   disks, the holder and the Mac. While the paper is read, the desk lies beneath the page engine's
+   transparent canvas, drawn from the reader's own camera; after the last page it comes forward. */
+
+.desk {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #080807;
+  color: #F5F2EB;
+  font-family: Inter, system-ui, sans-serif;
+  outline: none;
+  overflow: hidden;
+}
+.desk[hidden] { display: none; }
+.desk-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Reading: the desk is the surface under the paper and takes no input. */
+body.has-desk { background: #080807; }
+body.has-desk .stage { z-index: 1; }
+body.has-desk .controls, body.has-desk .hint { z-index: 5; }
+.desk.is-reading { pointer-events: none; }
+.desk.is-reading > :not(.desk-gl) { display: none; }
+
+/* At the desk: in front of everything; the page engine steps aside. */
+.desk.is-open { z-index: 100; }
+body.desk-mode .stage, body.desk-mode .controls, body.desk-mode .hint { visibility: hidden; pointer-events: none; }
+
+/* The interface arrives once the camera has nearly settled, and leaves first. */
+.desk-top, .desk-cap, .desk-count, .desk-actions, .desk-hint { opacity: 0; transition: opacity 0.45s ease; pointer-events: none; }
+.desk.is-ready .desk-top, .desk.is-ready .desk-cap, .desk.is-ready .desk-actions, .desk.is-ready .desk-hint { opacity: 1; pointer-events: auto; }
+.desk.is-ready .desk-count:not(.is-away) { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .desk-top, .desk-cap, .desk-count, .desk-actions, .desk-hint { transition: none; } }
+
+.desk button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 0; }
+.desk button:focus-visible { outline: 2px solid #F5F2EB; outline-offset: 3px; }
+.desk kbd { font: 500 10px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.04em; opacity: 0.6; margin-left: 6px; }
+
+/* Top bar: masthead · ON SCREEN · filters · THE PAPER ESC */
+.desk-top {
+  position: absolute; top: 0; left: 0; right: 0; height: 56px;
+  display: flex; align-items: center; gap: 22px; padding: 0 28px;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.14);
+}
+.desk-mast { font: 26px/1 UnifrakturMaguntia, serif; letter-spacing: 0.01em; }
+.desk-onscreen { font: 600 11px/1 Inter, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #D2462B; }
+.desk-filter { display: flex; gap: 4px; margin-left: auto; }
+.desk-filter button {
+  font: 600 11px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 8px 12px; border: 1px solid transparent; color: rgba(245, 242, 235, 0.62);
+}
+.desk-filter button:hover { color: #F5F2EB; }
+.desk-filter button[aria-pressed="true"] { color: #F5F2EB; border-color: rgba(245, 242, 235, 0.5); }
+.desk-filter button[hidden] { display: none; }
+.desk .desk-back { font: 600 11px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; margin-left: 18px; }
+
+/* Lower left: the longer editorial description of the chosen item. */
+.desk-cap { position: absolute; left: 28px; bottom: 30px; width: min(30vw, 400px); }
+.desk-cap__kicker { font: 600 11px/1.3 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #D2462B; margin-bottom: 10px; }
+.desk-cap__title { text-transform: none; letter-spacing: 0; font: 500 clamp(20px, 1.9vw, 30px)/1.12 Newsreader, Georgia, serif; margin: 0 0 10px; text-wrap: balance; }
+.desk-cap__meta { font: 400 14px/1.5 Newsreader, Georgia, serif; color: rgba(245, 242, 235, 0.72);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.desk-cap__status { margin-top: 12px; font: 500 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; color: #F5F2EB;
+  border-left: 2px solid #D2462B; padding-left: 10px; }
+.desk-cap__status[hidden] { display: none; }
+
+/* 03 / 12 under the holder (placed by projection). */
+.desk-count { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px;
+  font: 500 13px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.06em; white-space: nowrap; }
+.desk-count button { width: 28px; height: 28px; font-size: 20px; line-height: 26px; color: rgba(245, 242, 235, 0.7); }
+.desk-count button:hover { color: #F5F2EB; }
+
+.desk-actions { position: absolute; right: 28px; bottom: 30px; display: flex; gap: 10px; }
+.desk-actions button {
+  font: 600 11px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 12px 16px; border: 1px solid rgba(245, 242, 235, 0.42);
+}
+.desk-actions button:hover { border-color: #F5F2EB; }
+.desk-actions button[hidden] { display: none; }
+.desk-hint { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; margin: 0; white-space: nowrap;
+  font: 400 11px/1 Inter, sans-serif; letter-spacing: 0.04em; color: rgba(245, 242, 235, 0.42); }
+.desk-empty { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: italic 18px Newsreader, serif; }
+.desk-empty[hidden] { display: none; }
+.desk.is-loaded .desk-hint { opacity: 0; }
+/* Loaded, the camera is close: the caption gets a plain backing so it reads over the desk. */
+.desk.is-loaded .desk-cap { background: rgba(8, 8, 7, 0.86); padding: 16px 18px; margin: -16px -18px; }
+
+/* The live layer on the CRT glass: pinned by a homography; hidden until the camera is square on. */
+.desk-screen {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+  background: #0d0e0c; overflow: hidden;
+}
+.desk-screen[hidden] { display: none; }
+.desk-screen.is-on { opacity: 1; pointer-events: auto; }
+.desk-screen__content { position: absolute; inset: 0; }
+.desk-glass { position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+.desk-screen.is-expanded { transition: none; z-index: 3; }
+.desk-screen.is-expanded .desk-glass { display: none; }
+.desk.is-expanded .desk-cap, .desk.is-expanded .desk-count { opacity: 0 !important; pointer-events: none !important; }
+
+@media (max-width: 760px) {
+  .desk-top { gap: 12px; padding: 0 14px; }
+  .desk-onscreen, .desk-hint { display: none; }
+  .desk-mast { font-size: 20px; }
+  .desk-cap { left: 14px; right: 14px; width: auto; bottom: 84px; }
+  .desk-actions { left: 14px; right: 14px; bottom: 20px; }
+}
+
+/* ?arrange: place the objects by hand */
+.desk-arrange { display: none; position: absolute; left: 16px; top: 64px; z-index: 6; width: 320px; max-height: calc(100% - 96px); overflow: auto;
+  padding: 14px 16px; background: rgba(8, 8, 7, 0.9); color: #F5F2EB; border: 1px solid rgba(245, 242, 235, 0.18);
+  font: 13px/1.45 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+.desk.is-open.is-ready .desk-arrange { display: block; }
+.desk-arrange__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.desk-arrange__head strong { font: 600 15px/1.2 Newsreader, Georgia, serif; }
+.desk-arrange button { font: 500 12px/1 Inter, system-ui, sans-serif; color: #F5F2EB; background: transparent; border: 1px solid rgba(245, 242, 235, 0.4);
+  border-radius: 0; padding: 7px 10px; cursor: pointer; }
+.desk-arrange button:hover { background: rgba(245, 242, 235, 0.1); }
+.desk-arrange__help { margin: 10px 0; color: rgba(245, 242, 235, 0.72); }
+.desk-arrange__list { list-style: none; margin: 0 0 10px; padding: 0; }
+.desk-arrange__list li { display: flex; flex-direction: column; padding: 6px 8px; cursor: pointer; border-left: 2px solid transparent; }
+.desk-arrange__list li span:last-child { font: 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; color: rgba(245, 242, 235, 0.65); }
+.desk-arrange__list li.is-sel { border-left-color: #D2462B; background: rgba(245, 242, 235, 0.06); }
+.desk-arrange__check { margin: 0 0 10px; color: #9fc5a8; }
+.desk-arrange__check.is-warn { color: #f0a58f; }
+.desk-arrange__json { margin: 0 0 10px; padding: 8px; white-space: pre-wrap; word-break: break-all; user-select: all;
+  font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; color: rgba(245, 242, 235, 0.8); background: rgba(245, 242, 235, 0.05); }
+.desk-arrange__btns { display: flex; gap: 8px; }
+.desk.is-arranging .desk-cap, .desk.is-arranging .desk-count, .desk.is-arranging .desk-actions,
+.desk.is-arranging .desk-hint, .desk.is-arranging .desk-filter, .desk.is-arranging .desk-screen { display: none; }

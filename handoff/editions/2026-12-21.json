@@ -1,0 +1,1489 @@
+{
+  "schema_version": "1.0",
+  "metadata": {
+    "publication": "The McLaughlin Times",
+    "edition_number": 1,
+    "edition_date": "2026-12-21",
+    "dateline": "Monday, December 21, 2026",
+    "prepared_at": "Compiled Sunday, Dec. 20, 11 PM ET; upgraded overnight",
+    "status": "draft",
+    "motto": "All the Signal Worth Reading",
+    "volume_line": "Vol. I · No. 1",
+    "price_line": "Prepared for Doug McLaughlin",
+    "corrections": [],
+    "editorial_notes": [
+      "Version A v2 keeps every verified Edition No. 1 story and adds the financial markets briefing, framing analyses, intellectual discovery, attributed NASA imagery and curated videos.",
+      "No taste profile exists yet: Doug's Takeout/Instagram exports have not been provided. Selection follows his stated brief.",
+      "Four pages: the markets briefing, two framing boxes and full-size photography could not fit on three pages without crowding.",
+      "Handoff copy for the flipbook: asset paths are relative to the handoff/ folder. Added ASCII plates, archive-plate example, ASCII ornaments, two local NASA MP4 excerpts for direct playback, and X/Instagram embed examples for testing the lightbox."
+    ]
+  },
+  "weather": {
+    "location": "Columbus, Ohio",
+    "observed": {
+      "at": "Sun Dec 20, 11 PM ET",
+      "summary": "Clear",
+      "temp_f": 40,
+      "feels_f": 32,
+      "humidity_pct": 80,
+      "wind_mph": 9
+    },
+    "forecast": [
+      {
+        "day": "Mon",
+        "date": "2026-12-21",
+        "summary": "Mostly Clear",
+        "high_f": 48,
+        "low_f": 36,
+        "precip_pct": 0
+      },
+      {
+        "day": "Tue",
+        "date": "2026-12-22",
+        "summary": "Mostly Cloudy",
+        "high_f": 55,
+        "low_f": 36,
+        "precip_pct": 0
+      },
+      {
+        "day": "Wed",
+        "date": "2026-12-23",
+        "summary": "Rain",
+        "high_f": 59,
+        "low_f": 44,
+        "precip_pct": 96
+      },
+      {
+        "day": "Thu",
+        "date": "2026-12-24",
+        "summary": "Drizzle",
+        "high_f": 59,
+        "low_f": 27,
+        "precip_pct": 77
+      },
+      {
+        "day": "Fri",
+        "date": "2026-12-25",
+        "summary": "Partly Cloudy",
+        "high_f": 31,
+        "low_f": 24,
+        "precip_pct": 0
+      }
+    ],
+    "source": "Weather forecast for the computer's location, as used in Edition No. 1"
+  },
+  "business_science_tech": [
+    {
+      "id": "ai-lead",
+      "kicker": "AI Desk · Frontier Research & Policy",
+      "headline": "OpenAI Claims a Millennium Prize Proof as Senate Passes AI Chip Export Controls",
+      "deck": "An unverified 900-page proof of the Birch and Swinnerton-Dyer conjecture lands as Washington moves to tighten controls on advanced chips bound for China. The House is expected to take up the package today.",
+      "body": [
+        "OpenAI says an internal model has solved the Birch and Swinnerton-Dyer conjecture, one of the seven Millennium Prize problems, which has stood for roughly 60 years. The claim, surfaced on X by OpenAI scientist Dan Roberts, comes with a roughly 900-page manuscript and a computational proof written in Lean. It has not been independently verified.",
+        "If it holds, it would extend a rapid run of AI math results. [The Verge](https://www.theverge.com/ai-artificial-intelligence/1059950/openai-solves-another-millennium-prize-mathematics-problem) reports that OpenAI claimed the Navier-Stokes problem in September and that Anthropic claimed the Riemann hypothesis in November; mathematicians it spoke to say the earlier results appear to hold up. Whether AI-assisted solutions qualify for the prize, which requires at least two years of scrutiny, remains unsettled.",
+        "In Washington, the Senate passed S. 6088, the Export Controls Modernization Act, by unanimous consent early Sunday, sending it to the House. [SiliconANGLE](https://siliconangle.com/2026/12/20/senate-passes-ai-chip-export-control-package-after-hearings-on-nvidia-chip-smuggling/) reports it combines the AI OVERWATCH Act, the Chip Security Act and the MATCH Act, plus the Remote Access Security Act.",
+        "Momentum followed hearings on Nvidia chips allegedly diverted to China through Singapore-based Megaspeed, which has denied wrongdoing. Commerce Secretary Howard Lutnick told the Senate Banking Committee on Dec. 17, “Smuggling happens, OK. It happens,” and drew bipartisan criticism. [Sen. Andy Kim](https://x.com/SenatorAndyKim/status/2134667825725702463) urged Lutnick to resign and said it is “time for the House” to pass the package.",
+        "The House is expected to take it up Monday under suspension of the rules, which requires a two-thirds majority."
+      ],
+      "claim_status": "claimed_unverified",
+      "status_note": "The math claim is unverified. The Senate vote is confirmed by Congress.gov.",
+      "primary_source": {
+        "label": "Congress.gov: S. 6088",
+        "url": "https://www.congress.gov/bill/119th-congress/senate-bill/6088",
+        "source_id": "S1"
+      },
+      "links": [
+        {
+          "label": "Bill text (PDF)",
+          "url": "https://www.congress.gov/119/bills/s6088/BILLS-119s6088es.pdf",
+          "source_id": "S2"
+        }
+      ],
+      "sources": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "bias_analysis_id": "bias-s6088",
+      "tags": [
+        "AI",
+        "export controls",
+        "mathematics"
+      ]
+    }
+  ],
+  "wire": [
+    {
+      "n": "01",
+      "label": "AI Safety",
+      "headline": "DeepMind Interpretability Lead Quits With a Warning",
+      "text": "Neel Nanda resigned Friday, warning that reading a model’s stated “reasoning” will stop working as a safety check.",
+      "links": [
+        {
+          "label": "The Washington Post · Dec 20",
+          "url": "https://www.washingtonpost.com/technology/2026/12/20/google-researcher-neel-nanda-quit-warn-world-about-danger-ai/"
+        }
+      ],
+      "sources": [
+        "S6"
+      ]
+    },
+    {
+      "n": "02",
+      "label": "AI Markets",
+      "headline": "Eisman: AI Doom Warnings Are a “Manufactured Crisis”",
+      "text": "Eisman argued on CNBC that open-weight models are taking share and closed labs have no moat.",
+      "links": [
+        {
+          "label": "@burrytracker on X",
+          "url": "https://x.com/burrytracker/status/2134023993430880705"
+        },
+        {
+          "label": "CNBC clip",
+          "url": "https://x.com/DarinFeinstein/status/2133955482524295265"
+        }
+      ],
+      "sources": [
+        "S7",
+        "S8"
+      ]
+    },
+    {
+      "n": "03",
+      "label": "AI Progress",
+      "headline": "Former OpenAI Researcher Launches “Singularity Index”",
+      "text": "Will Depue released singularity-index.org, daily-updating charts on AI benchmarks, spending and chips.",
+      "links": [
+        {
+          "label": "@willdepue on X · Dec 20",
+          "url": "https://x.com/willdepue/status/2134647683453231145"
+        },
+        {
+          "label": "singularity-index.org",
+          "url": "https://singularity-index.org"
+        }
+      ],
+      "sources": [
+        "S9"
+      ]
+    },
+    {
+      "n": "04",
+      "label": "Models & Money",
+      "headline": "Astra Comparisons, and Citadel Turns Bullish on AI",
+      "text": "GPT-6.3 Astra is being compared with Claude Opus 5.5 on X; Citadel Securities turned bullish on AI again.",
+      "links": [
+        {
+          "label": "@N1njaCodex on X",
+          "url": "https://x.com/N1njaCodex/status/2134773050856137119"
+        },
+        {
+          "label": "@Kalshi on X",
+          "url": "https://x.com/Kalshi/status/2134720991523721693"
+        }
+      ],
+      "sources": [
+        "S10",
+        "S11"
+      ]
+    }
+  ],
+  "global_intelligence": [
+    {
+      "id": "geo-pauses",
+      "kicker": "World Desk · Geopolitics",
+      "headline": "Three Holiday Pauses Agreed as Strikes Continue",
+      "deck": "",
+      "body": [
+        "Russia and Ukraine agreed to three ceasefires over the holidays: Dec. 24–26 for Christmas, New Year, and Jan. 6–8 for Orthodox Christmas, after U.S.-mediated talks. [Pope Leo XIV](https://x.com/Pontifex/status/2134627377158189182) welcomed the truce, while many Ukrainians doubt it will hold given past violations, [The Independent](https://www.independent.co.uk/news/world/europe/ceasefire-ukraine-russia-christmas-b3102938.html) reports.",
+        "Ahead of the pause, Russian attacks on Zaporizhzhia killed four and wounded 65, and Ukraine struck the Kerch Bridge to Crimea again on Sunday, per [Al Jazeera](https://www.aljazeera.com/news/2026/12/20/russian-attacks-on-zaporizhzhia-kill-4-ukraine-attacks-crimea-bridge-again). Meanwhile, [Ukraine opened all of its EU accession negotiating clusters](https://x.com/ZelenskyyUa/status/2134231201049198663) on Dec. 18.",
+        "Putin warned that Europe’s security situation has “never been worse,” while saying Russia is open to dialogue if the West reciprocates."
+      ],
+      "claim_status": "reported",
+      "links": [
+        {
+          "label": "Putin’s remarks",
+          "url": "https://x.com/BedouinReport/status/2134723358277419324"
+        },
+        {
+          "label": "Stoltenberg: war began in 2014",
+          "url": "https://x.com/Maks_NAFO_FELLA/status/2134604680273502694"
+        }
+      ],
+      "sources": [
+        "S12",
+        "S13",
+        "S14",
+        "S15"
+      ],
+      "tags": [
+        "Ukraine",
+        "Russia",
+        "EU"
+      ]
+    }
+  ],
+  "ohio_desk": [
+    {
+      "id": "ohio-hb176",
+      "kicker": "The Ohio Desk · AI & Politics",
+      "headline": "Data Center Tax Bill Sits on DeWine’s Desk",
+      "deck": "",
+      "body": [
+        "Ohio’s data center bill, HB 176, passed the House 53–40 just before 4 a.m. on Dec. 17 and awaits Gov. Mike DeWine, who has 10 days to sign or veto. It reinstates a sales tax exemption for new data centers at 50%, caps county property tax abatements at 50%, requires large data centers to cover their power costs, and bars local officials from signing nondisclosure agreements. Existing deals, some running to 2058, are unchanged.",
+        "House Democrats called it “a bad bill,” and Gov.-elect Amy Acton has called for a conditional moratorium on construction. No action by DeWine had turned up in searches as of Sunday night."
+      ],
+      "claim_status": "verified",
+      "primary_source": {
+        "label": "Ohio House: HB 176 status",
+        "url": "https://www.ohiohouse.gov/legislation/136/hb176/status",
+        "source_id": "S16"
+      },
+      "links": [
+        {
+          "label": "Statehouse News Bureau",
+          "url": "https://www.statenews.org/government-politics/2026-12-17/ohio-bill-that-regulates-data-centers-locks-in-tax-breaks-off-to-dewine"
+        },
+        {
+          "label": "Signal Ohio",
+          "url": "https://signalohio.org/ohio-data-centers-would-keep-massive-tax-breaks-under-bill-sent-to-gov-mike-dewine-despite-public-backlash/"
+        },
+        {
+          "label": "AP: PJM warns it may cut data center power next summer",
+          "url": "https://apnews.com/article/pjm-states-data-centers-power-electricity-transmission-outages-e7c300d2645e4e9cbeaa42231fc68a00"
+        }
+      ],
+      "sources": [
+        "S16",
+        "S17",
+        "S18",
+        "S19",
+        "S20"
+      ],
+      "bias_analysis_id": "bias-hb176",
+      "tags": [
+        "Ohio",
+        "data centers",
+        "tax policy"
+      ]
+    }
+  ],
+  "financial_markets": {
+    "as_of": "Friday, Dec. 18, 2026, 4:00 PM ET close; Bitcoin as of Sunday, Dec. 20, 7:00 PM ET (00:00 UTC Dec. 21)",
+    "market_status": "U.S. stock and bond markets were closed for the weekend and reopen Monday, Dec. 21 at 9:30 AM ET. Crypto trades through the weekend.",
+    "headline": "Stocks Cap Best Three-Day Run Since April 2025; Yields Near 5%",
+    "summary": [
+      "U.S. stocks rose for a third straight session on Friday. The S&P 500 gained 1.46% to 7,301.33 and finished the week up 3.33%, though it remains 6.62% below its Oct. 6 record of 7,818.93. The Nasdaq Composite rose 1.92%, leaving correction territory after climbing 10% from its Nov. 20 low."
+    ],
+    "why_it_moved": {
+      "confirmed": [
+        "Micron fell 6.22% after a record quarter, as its CEO warned that export rules, weaker demand in China and limits on data-center building could hurt memory demand (reported by Reuters).",
+        "The University of Michigan’s consumer-sentiment index rose for a second straight month in December, to its highest level since before the Iran conflict began in February (MarketWatch)."
+      ],
+      "interpretation": [
+        "MarketWatch reported that worries about AI demand, which hit tech shares Monday and Tuesday, faded after earnings from AI leaders including Oracle and after China said talks with Washington on compute and semiconductors at the G-20 were constructive.",
+        "Academy Securities’ Peter Tchir said Lutnick’s Senate testimony was a relief because markets had feared “a big smoking gun.” That is one strategist’s reading, not a measured cause."
+      ]
+    },
+    "quotes": [
+      {
+        "symbol": "SPX",
+        "name": "S&P 500",
+        "asset_class": "us_equity",
+        "level": 7301.33,
+        "level_display": "7,301.33",
+        "change_pct": 1.46,
+        "change_display": "+1.46%",
+        "week_display": "+3.33%",
+        "as_of": "Fri Dec 18, 4:00 PM ET",
+        "series": [
+          -1.15,
+          -1.3,
+          1.17,
+          3.19,
+          1.46
+        ],
+        "series_label": "Daily % change, Mon–Fri",
+        "sources": [
+          "S21",
+          "S22"
+        ]
+      },
+      {
+        "symbol": "IXIC",
+        "name": "Nasdaq Composite",
+        "asset_class": "us_equity",
+        "level": 24888.18,
+        "level_display": "24,888.18",
+        "change_pct": 1.92,
+        "change_display": "+1.92%",
+        "week_display": "+5.51%",
+        "as_of": "Fri Dec 18, 4:00 PM ET",
+        "sources": [
+          "S21",
+          "S22"
+        ]
+      },
+      {
+        "symbol": "DJI",
+        "name": "Dow Jones Industrial Avg.",
+        "asset_class": "us_equity",
+        "level": 49574.63,
+        "level_display": "49,574.63",
+        "change_pct": 1.23,
+        "change_display": "+1.23%",
+        "week_display": "+1.19%",
+        "as_of": "Fri Dec 18, 4:00 PM ET",
+        "sources": [
+          "S21",
+          "S22"
+        ]
+      },
+      {
+        "symbol": "RUT",
+        "name": "Russell 2000",
+        "asset_class": "us_equity",
+        "level": 2687.17,
+        "level_display": "2,687.17",
+        "change_pct": 0.72,
+        "change_display": "+0.72%",
+        "week_display": "+1.55%",
+        "as_of": "Fri Dec 18, 4:00 PM ET",
+        "sources": [
+          "S22"
+        ]
+      },
+      {
+        "symbol": "SXXP",
+        "name": "STOXX Europe 600",
+        "asset_class": "intl_equity",
+        "level": 643.73,
+        "level_display": "643.73",
+        "change_pct": 1.1,
+        "change_display": "+1.1%",
+        "as_of": "Fri Dec 18 close",
+        "sources": [
+          "S23"
+        ]
+      },
+      {
+        "symbol": "NKY",
+        "name": "Nikkei 225",
+        "asset_class": "intl_equity",
+        "level": 60482.35,
+        "level_display": "60,482.35",
+        "change_pct": 1.2,
+        "change_display": "+1.20%",
+        "week_display": "+5.07%",
+        "as_of": "Fri Dec 18 close, Tokyo",
+        "sources": [
+          "S24",
+          "S25"
+        ]
+      },
+      {
+        "symbol": "HSI",
+        "name": "Hang Seng",
+        "asset_class": "intl_equity",
+        "level": 22006.64,
+        "level_display": "22,006.64",
+        "change_pct": 0.61,
+        "change_display": "+0.61%",
+        "as_of": "Fri Dec 18 close, Hong Kong",
+        "sources": [
+          "S25"
+        ]
+      },
+      {
+        "symbol": "US10Y",
+        "name": "10-Year Treasury yield",
+        "asset_class": "rates",
+        "level": 4.98,
+        "level_display": "4.98%",
+        "change_pct": null,
+        "change_display": "−1 bp",
+        "as_of": "Fri Dec 18, Treasury par yield curve",
+        "note": "2-year 4.81% (unch.); 30-year 5.37% (−1 bp)",
+        "sources": [
+          "S26"
+        ]
+      },
+      {
+        "symbol": "DXY",
+        "name": "U.S. dollar",
+        "asset_class": "fx",
+        "level": null,
+        "level_display": "WSJ 100.65",
+        "change_pct": null,
+        "change_display": "+0.69% wk",
+        "as_of": "Week to Fri Dec 18",
+        "note": "WSJ Dollar Index, eighth straight weekly gain. DXY level omitted: vendors disagree.",
+        "sources": [
+          "S27"
+        ]
+      },
+      {
+        "symbol": "CL",
+        "name": "WTI crude",
+        "asset_class": "commodity",
+        "level": 81.25,
+        "level_display": "$81.25",
+        "change_pct": -0.32,
+        "change_display": "−0.32%",
+        "week_display": "+5.25%",
+        "as_of": "Fri Dec 18 settle",
+        "note": "Brent $90.01 (+0.39%, week +6.18%)",
+        "sources": [
+          "S28"
+        ]
+      },
+      {
+        "symbol": "XAU",
+        "name": "Gold (spot)",
+        "asset_class": "commodity",
+        "level": 3657.9,
+        "level_display": "$3,657.90",
+        "change_pct": -1,
+        "change_display": "−1.0%",
+        "as_of": "Fri Dec 18 close",
+        "note": "Two trackers agree within $0.01; one other vendor differs",
+        "sources": [
+          "S29",
+          "S30"
+        ]
+      },
+      {
+        "symbol": "BTC",
+        "name": "Bitcoin",
+        "asset_class": "crypto",
+        "level": 46405.54,
+        "level_display": "$46,406",
+        "change_pct": -1.34,
+        "change_display": "−1.34%",
+        "as_of": "Sun Dec 20, 7 PM ET (UTC daily close)",
+        "note": "Saturday UTC close $47,038",
+        "series": [
+          44769.47,
+          45702.73,
+          47038.07,
+          46405.54
+        ],
+        "series_label": "UTC daily closes, Dec 17–20",
+        "sources": [
+          "S31"
+        ]
+      },
+      {
+        "symbol": "VIX",
+        "name": "Cboe Volatility Index",
+        "asset_class": "volatility",
+        "level": 17.39,
+        "level_display": "17.39",
+        "change_pct": -14.67,
+        "change_display": "−14.67%",
+        "as_of": "Fri Dec 18 close",
+        "sources": [
+          "S22"
+        ]
+      }
+    ],
+    "omitted": [
+      {
+        "item": "DXY closing level",
+        "reason": "Vendors report 106.18, 106.29 and about 106.44 for Dec. 18. The weekly dollar direction is instead shown by the WSJ Dollar Index (+0.69%, eighth straight weekly gain, via Dow Jones)."
+      },
+      {
+        "item": "DAX and FTSE 100 closing levels",
+        "reason": "Sources agree on direction and roughly on daily change, but differ slightly on levels."
+      }
+    ],
+    "policy": [
+      {
+        "label": "Federal Reserve",
+        "text": "On Dec. 9 the FOMC raised its target range by 25 bp to 4–4¼% in a 12–0 vote, saying “inflation remains elevated.”",
+        "sources": [
+          "S32"
+        ]
+      },
+      {
+        "label": "January odds",
+        "text": "Kalshi and Polymarket traders put about an 82% chance on another quarter-point hike at the Jan. 27, 2027 meeting (read Dec. 18, 4:23 PM ET). These are market prices, not forecasts.",
+        "sources": [
+          "S33"
+        ]
+      },
+      {
+        "label": "Bank of Japan / ECB",
+        "text": "The BOJ raised rates on Dec. 18, and the ECB delivered a widely expected decision on Dec. 17 (Reuters; Kabutan).",
+        "sources": [
+          "S23",
+          "S24"
+        ]
+      }
+    ],
+    "earnings_and_corporate": [
+      "Micron −6.22% after earnings; Nike −6.65%; Carnival +6.51%.",
+      "Apple +2.75%, Microsoft +2.95%, Nvidia +2.50%, Tesla +4.60%.",
+      "Friday was quadruple witching, the largest options expiration on record (Bloomberg, via Ladder Street)."
+    ],
+    "week_ahead": [
+      {
+        "day": "Mon 21",
+        "time_et": "9:30 AM",
+        "event": "U.S. markets reopen",
+        "sources": [
+          "S22"
+        ]
+      },
+      {
+        "day": "Tue 22",
+        "time_et": "10:00 AM",
+        "event": "Conference Board consumer confidence",
+        "detail": "Forecast 101.6; prior 103.3",
+        "sources": [
+          "S34"
+        ]
+      },
+      {
+        "day": "Tue 22",
+        "time_et": "1:00 PM",
+        "event": "$13B 20-year Treasury auction",
+        "sources": [
+          "S34"
+        ]
+      },
+      {
+        "day": "Wed 23",
+        "time_et": "8:30 AM",
+        "event": "November PCE inflation; Q3 GDP, third estimate",
+        "detail": "Official BEA schedule",
+        "sources": [
+          "S35"
+        ]
+      },
+      {
+        "day": "Thu 24",
+        "time_et": "1:00 PM",
+        "event": "Early close, Christmas Eve",
+        "sources": [
+          "S33"
+        ]
+      },
+      {
+        "day": "Fri 25",
+        "time_et": "—",
+        "event": "Markets closed, Christmas Day",
+        "sources": [
+          "S33"
+        ]
+      }
+    ],
+    "sources": [
+      "S21",
+      "S22",
+      "S23",
+      "S24",
+      "S25",
+      "S26",
+      "S27",
+      "S28",
+      "S29",
+      "S30",
+      "S31",
+      "S32",
+      "S33",
+      "S34",
+      "S35"
+    ]
+  },
+  "intellectual_discovery": [
+    {
+      "id": "disc-hebe",
+      "kicker": "Intellectual Discovery · Cosmology",
+      "discipline": "Astronomy",
+      "headline": "Webb Finds Compelling Evidence of the Universe’s First Stars",
+      "deck": "A tiny primordial galaxy 440 million years after the big bang appears to hold stars made almost entirely of hydrogen and helium.",
+      "body": [
+        "Everything astronomers knew about the first stars, called Population III, came from theory and simulation. NASA says Webb’s new observations of Hebe, a small galaxy in the halo of the massive galaxy GN-z11, are the strongest evidence yet that some of those pristine stars have been seen. Hebe existed when the universe was 440 million years old.",
+        "The team tested other explanations, including hot Wolf-Rayet stars and accreting black holes, and found that models of Population III stars fit best. The analyses suggest Hebe’s stars may average more than 100 solar masses, and two clusters in Hebe appear to be at least half Population III, supporting the long-held idea that the first stars formed in clusters.",
+        "When the first stars exploded, they seeded later generations with heavier elements, the raw material for planets and life. The findings appear in three papers, in *Astronomy & Astrophysics Letters*, *MNRAS* and *The Astrophysical Journal Letters*. This is strong evidence, not yet a confirmed detection."
+      ],
+      "claim_status": "reported",
+      "primary_source": {
+        "label": "Paper: A&A Letters",
+        "url": "https://www.aanda.org/10.1051/0004-6361/202659959"
+      },
+      "links": [
+        {
+          "label": "NASA Science · Dec 18",
+          "url": "https://science.nasa.gov/missions/webb/evidence-stacks-up-nasas-webb-details-some-of-first-stars-to-form/"
+        },
+        {
+          "label": "MNRAS paper",
+          "url": "https://academic.oup.com/mnras/advance-article/doi/10.1093/mnras/stag2336/9186094"
+        },
+        {
+          "label": "ApJL paper",
+          "url": "https://iopscience.iop.org/article/10.3847/2041-8213/ae64e1"
+        }
+      ],
+      "sources": [
+        "S36",
+        "S37",
+        "S38",
+        "S39"
+      ],
+      "image_id": "img-hebe",
+      "discovery": true
+    }
+  ],
+  "human_achievement_and_nature": {
+    "intro": "Two real NASA images this edition: engineers preparing a rotorcraft for Saturn’s largest moon, and a Kenyan salt lake coloured by salt-loving microbes.",
+    "images": [
+      {
+        "id": "img-dragonfly",
+        "category": "human_ingenuity",
+        "file": "media/images/dragonfly-dragns-install.jpg",
+        "title": "Fitting Dragonfly for Titan",
+        "caption": "At the Johns Hopkins Applied Physics Laboratory, engineers install the gamma-ray spectrometer of DraGNS, which will measure the elemental makeup of Titan’s surface each time NASA’s Dragonfly rotorcraft lands. Launch is set for July 2028, arrival in late 2034.",
+        "credit": "NASA/Johns Hopkins APL/Ed Whitman",
+        "source_url": "https://science.nasa.gov/directorates/smd/nasas-dragonfly-gears-up-to-probe-titan-element-by-element/",
+        "download_url": "https://assets.science.nasa.gov/content/dam/science/missions/dragonfly/DraGNS_Install.jpg",
+        "license": "NASA media usage guidelines: NASA content is generally not subject to copyright in the United States; credit NASA/Johns Hopkins APL/Ed Whitman",
+        "media_nature": "real_photograph",
+        "verified_real": true,
+        "dimensions": "3300×2201",
+        "capture_date": "2026-11-20",
+        "focal_point": "50% 45%",
+        "plate_number": "PLATE 01",
+        "verification_badge": "REAL PHOTOGRAPH",
+        "plate_style": "archive_pair",
+        "agency": "NASA",
+        "ascii": {
+          "text": "\n\n\n\n\n                                                                                              \\-!!!-\\\\\n                                                                                                  \\-\\--\\\\\n                                                                                                      \\\\\\\\\\\n                                                                                   /!----!!!---         \\\\\\\\\\\n                                                         ----------------------------------------------------\\\\--\n                                             -----------IIIIIIIII---------------------------IIIfIII----IIIIIIIIIII-----------\n                                    --------IIIIIII------------------------------88888888888-888888-------------------IIIIIIII--------\n                             ------I|IIIII---------------88888888888888888888888888888888888888888888888888888888---------------IIIIII-------\n                        -----||IIII-----------8888888888888888ffII---------]--]]]]IIIIIIIIfff888------888888888888888888888------------IIIIII----\\\n                   -----|||III----------88888888888fII----[][[|!!!!!!!!!!!!!!!!!|||IIIIIIf888888888BBB@@-----------ff8888888888888----------IIIIII----\n                /-/-|||II/-[-----88888-88888fIII-[][|!!!!!!!!!!!\"\"\"-'     !!!!!||IIIIf88888BB@@@@@@@@@@@@@@@@@@@BBB-\\\\]---IIf8888888888------\\--IIIII|\\-\\\\\n             ////|||II/[/////8888888888IIII-[[!!!!!!!!-\"---              /!!!!||IIIIf88888BB@@@@@@@@@@@@@@@@@@@---@@@\\!!!!!|]--III88888888888\\\\\\\\|\\\\III]|\\\\\\\\\n          ////||||I/[!///8888888888IIII[[!!!!!!!---                     /!!!!||IIIIf88888BBB@@@@@@@@@@@@@@@@@@@@@@@\\\\\\|!!!!!!!!!|]\\III8888888888\\\\\\!!\\II[||\\\\\\\\\n        ////||||I/!!//8888/88888IIII|!!!!!!!/-                         /!!!!||IIIIf888888BB@@@@@@@@@@@@@@@@@@@@@@@@@@@|| --\\!!!!!!!!\\\\III88888\\\\888\\\\\\!\\II||||\\\\\\\n       ///||||I[!!//888/88888/IIII[!!!----                            /!!!!|||IIIf88888BB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@||     \\!!!!!!!!!\\III888888\\888\\\\!!\\I|||||\\\\\\\n      ///||||I/!!//888/88888/---/-                                   /!!!!!||IIIf888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@||       \\!!!!!!!!\\IIII88888\\8888\\!!\\I|||||\\|\\\n     |||||||I|!!||888|/------                                       |!!!!!||IIIIf888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|        \\!!!!!!!!|IIII888888888||!!|I|||||||\n     |||||||I|!!|8-----                                             !!!!!|||IIIIf8888888BBBB@@@@@@@@@@@@@@@@@@@@@@@@@@@||        |!!!!!!!!IIII888888|888|!!|I|||||||\n     |I|||||I|!!\"-                                                 |!!!!!||IIIIIf8888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@|        |!!!!!!!!/IIII888888888||!!|I|||||||\n      \\\\\\||||/                                                     /!!!!|||IIIIf888888BBBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|       /!!!!!!!!/IIII888888888//!!/I||||///\n       \\\\\\||/                                                     |!!!!!||IIIIf8888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@||    //!!!!!!!!/IIII88888/8888//!|/I||||///\n        \\\\\\\\\\                                                     |!!!!|||IIIff888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@||---!!!!!!!!|/IIII88888/888///!|/I||||////\n          \\\\\\\\\\--                                                 !!!!!||IIIIf888888BBBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|!!!!!!!!||/IIIf88888/8888///!//I||||////\n             \\\\\\\\--------                                         !!!!!||IIIf888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@||!!!||iIIIIf88888888/8////|//I||||/-//\n                -\\\\-]IIIII\\-------------------------\\            |!!!!||IIIIf888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@/|---IIf88888888888-------/II|]||-/-/\n                    ----IIIIII----------88888888888-\\\\           |!!!!||IIIf888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@//888888888888----------III||]/---\n                        -----IIIIIII-----------888888\\|          |!!!!|IIIIf88888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@//88888------------IIII||------\n                              ------IIIIII------------\\          |!!!!|IIIIf88888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@@//-----------IIIIIII------\n                                     --------IIIIIII---\\\\        |!!!!|IIIIf88888BBB@@@@@@@@@@@@@@@@@@@@@@@@@@@@//---IIIIII---------\n                                              ----------\\\\        !!!!|IIIf888888BBBB@@@@@@@@@@@@@@@@@@@@@@@@@///----------\n                                                                  !!!!|IIIf888888BBB@@@@@@@@@@@@@@@@@@@@@@@@@///\n                                                                  |!!!|IIIff88888BBB@@@@@@@@@@@@@@@@@@@@@@@///\n                                                                   !!!|]III888888BBBBB@@@@@@@@@@@@@@@@@@////\n                                                                    !!!|IIIf8888888BBBB@@@@@@@@@@@@@@@///\n                                                                     \\!!|IIIf888888BBBB@@@@@@@@@@@-///\n                                                                        ----If8888888BBBBB@BB------\n                                                                             ----------------",
+          "cols": 164,
+          "rows": 42,
+          "mode": "shape",
+          "alt": "Shape-matched ASCII plate of Saturn and its rings, Cassini, 27 March 2004",
+          "file": "design/ascii/plate-saturn-light-shape.txt",
+          "svg_file": "design/ascii/plate-saturn-light-shape.svg",
+          "png_file": "design/ascii/plate-saturn-light-shape-art.png",
+          "look": "light",
+          "generator": "python3 scripts/ascii_plate.py image media/ascii-src/PIA05389.jpg --cols 170 --mode shape --isolate dark --crop 0,0.27,1,0.73 --edge 0.3",
+          "source_note": "Standalone ASCII plate from NASA/JPL/Space Science Institute PIA05389 (Saturn, Cassini), not derived from the Dragonfly photograph."
+        },
+        "pair_image_id": "img-magadi",
+        "overlay_title": "FITTING DRAGONFLY FOR TITAN"
+      },
+      {
+        "id": "img-magadi",
+        "category": "natural_world",
+        "file": "media/images/lake-magadi-landsat.jpg",
+        "title": "The Many Shades of Lake Magadi",
+        "caption": "Landsat 9 captured Kenya’s Lake Magadi on Dec. 13, paler than on Nov. 19, as more of its salt bed came into view. Salt-loving microbes produce the pink and red pigments.",
+        "credit": "NASA Earth Observatory image by Lauren Dauphin, using Landsat data from the U.S. Geological Survey",
+        "source_url": "https://science.nasa.gov/earth/earth-observatory/many-shades-of-lake-magadi/",
+        "download_url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/iotd/2026/many-shades-of-lake-magadi/lakemagadi_oli2_20261213_lrg.jpg",
+        "license": "NASA media usage guidelines: generally not subject to copyright in the United States",
+        "media_nature": "satellite_observation",
+        "verified_real": true,
+        "dimensions": "2400×2400",
+        "capture_date": "2026-12-13",
+        "focal_point": "50% 50%",
+        "plate_number": "PLATE 02",
+        "verification_badge": "SATELLITE OBSERVATION",
+        "plate_style": "standard",
+        "agency": "NASA"
+      },
+      {
+        "id": "img-hebe",
+        "category": "natural_world",
+        "file": "media/images/webb-hebe-gnz11.jpg",
+        "title": "Hebe and GN-z11",
+        "caption": "Webb’s NIRCam view of the GOODS-North field, with an inset combining NIRCam and NIRSpec data that marks Hebe and GN-z11.",
+        "credit": "NASA, ESA, CSA, STScI, JADES Collaboration, GA-NIFS et al.; image processing: Alyssa Pagan (STScI)",
+        "source_url": "https://science.nasa.gov/missions/webb/evidence-stacks-up-nasas-webb-details-some-of-first-stars-to-form/",
+        "download_url": "https://assets.science.nasa.gov/content/dam/science/missions/webb/science/2026/12/STScI-01M4RGRNK1RM91ZMJHWVPRT7C6.jpg",
+        "license": "NASA/STScI: generally not subject to copyright; credit required",
+        "media_nature": "telescope_observation",
+        "verified_real": true,
+        "dimensions": "3200×1550 web copy of the 16191×7844 original",
+        "capture_date": "2026",
+        "focal_point": "88% 30%",
+        "plate_number": "PLATE 03",
+        "verification_badge": "TELESCOPE OBSERVATION",
+        "plate_style": "standard",
+        "agency": "NASA",
+        "ascii": {
+          "text": "\n\n\n\n\n\n\n\n                                                     ⢀⣀⣠⣤⣤⣦⢶⣲⣶⣷⣷⣷⣗⡷⣾⣶⡶⣦⣦⣤⣤⣀⣀\n                                               ⢀⣠⣤⣶⣾⢿⡿⣻⢽⡳⡯⡯⣯⢷⣳⡿⣾⢿⣾⣿⣿⡾⣿⣽⣟⣿⣽⣿⢿⣿⣷⢷⣦⣤⣀\n                                           ⣀⣤⣶⣿⣿⢿⣻⣽⣾⣿⢿⡽⡯⣟⡽⣽⣳⣻⡺⡽⣫⢯⡻⡺⣳⡻⡽⡾⣽⣺⣵⢿⣽⣷⣿⣿⢿⣾⣿⣿⣷⢦⣄⡀\n                                        ⣠⣴⡿⣿⣿⣟⡿⣞⣿⣻⣟⡯⡗⡏⣞⢺⡪⡝⡎⡖⡜⡜⡎⡮⣪⢮⣞⡔⡹⡹⡯⣗⢟⢾⣻⢽⣞⡷⣟⣿⣻⣽⣯⣿⣽⣟⣾⣵⣤⣀\n                                     ⣠⣲⢿⡿⣯⡿⣯⢷⣻⡿⡽⣗⢟⡪⣪⢪⠪⠪⡪⢊⠪⡙⡪⡘⡜⡜⡜⡸⢘⢜⠽⣔⢨⠨⡢⡑⢅⠪⠱⡱⢫⢛⢞⣞⢷⣝⢾⣳⢿⣽⡻⣞⣮⢷⣆⣀\n                                  ⣀⣴⡿⣽⡺⣯⡿⣽⣺⣽⢯⢏⢏⠳⡑⠕⡩⠨⡂⡅⡃⡊⡆⡕⢜⠨⡊⡢⠱⡨⠢⡃⡆⢣⠩⡣⡃⡫⢝⢖⢅⡣⡢⡑⢌⢂⠪⡘⢜⢽⡺⡽⣞⡿⣻⡾⣝⣞⡽⡶⣄⡀\n                                ⣠⡶⣟⢾⣻⢺⣽⣻⣺⢷⡻⡪⢑⢐⠔⡡⢨⠨⠢⡑⡅⢕⢡⢃⢕⢑⠅⢕⠡⡊⢌⠪⡘⢔⢌⠢⢑⢐⢑⠜⡰⡡⡃⡇⢧⢍⡓⢕⢥⠨⡂⠢⡊⠌⢕⠹⢕⢯⡻⣞⢿⣟⣯⣿⣢⡀\n                              ⣠⣾⢿⢽⢽⣝⢮⣻⣺⡺⡕⢗⠌⡢⢑⠔⡡⢊⠰⡈⡪⢐⠌⡂⠕⡐⢌⠢⠡⡡⡑⣌⣦⡪⡄⢅⠢⡑⢅⠢⡡⡒⠔⡌⠢⡑⢕⢅⠕⡅⢇⢇⢇⠕⡨⠨⡂⠅⢕⠱⡹⡪⡗⡯⣿⡾⣷⣻⢦⡀\n                            ⣠⡾⣯⢿⣳⣫⣳⡳⣝⢮⢪⠪⡘⡐⡡⠢⡑⠌⢔⠨⡂⡊⢆⢣⢑⢜⢪⢪⢐⢡⠱⡐⡕⠽⣞⢟⢕⢕⢅⢎⡢⡱⢢⢣⢳⢌⢇⡣⡱⡨⡊⡌⡢⢣⠢⢱⢘⢔⢌⣌⠢⠡⢊⠌⡪⢳⢕⡯⣻⢾⣻⡽⣦⡀\n                          ⢀⣴⣿⣿⢽⣟⡎⡮⡺⣜⢞⢜⢐⠅⡢⢑⠌⡌⢌⢪⢢⢱⡨⡜⣜⢜⡜⣜⣜⣴⣣⣷⣵⣷⣽⡽⡮⣯⢯⢿⢽⡳⣟⢯⣗⡷⣵⣗⣧⡧⣳⢸⡐⢕⠨⢂⢙⢔⢱⢨⢑⢑⢧⡑⡡⠨⡐⢌⠪⡫⡯⣿⢿⣽⣯⣷⣆\n                         ⣠⣿⡿⣿⢽⢽⢺⠸⡸⡹⣊⢊⠢⠡⢊⠔⡡⠪⡘⣜⢕⡕⡵⡱⣕⣵⣳⣽⣾⡾⣯⡻⡮⡳⣣⢳⢹⢪⡣⣫⢣⢫⢝⢝⢝⢝⢟⣳⣽⣽⣟⣷⢷⣳⣕⡥⡱⡐⡑⡥⡃⠇⡆⢝⢷⢎⠨⡐⠔⡁⡊⡪⢫⢟⣿⢷⣟⣿⣷⡀\n                       ⢀⣼⣿⡿⣝⣾⡳⡝⢔⢑⢘⠌⡂⡢⢑⢡⠱⡨⡒⡍⣎⢮⡺⣜⢵⣯⣾⢷⣟⢽⡣⡻⡜⢜⢸⢸⡰⣑⣕⢕⣜⡔⣕⡱⣱⢩⡪⣪⢪⡒⣗⢽⢝⢟⢿⣻⣯⣿⣞⣮⡪⣜⢰⢹⢊⢆⢊⢪⠪⡐⢅⢊⠔⡐⡡⢙⢞⢿⣻⣯⡷⣟⣆\n                      ⢠⣿⣿⣿⣟⣟⣞⢎⠕⡐⠔⡡⠨⡂⢌⢂⢢⠣⡱⡸⣪⢮⣷⣻⣾⣟⡗⡏⡗⢜⢊⡪⡬⣮⣺⣞⣾⣺⣗⡿⡽⣷⣻⣟⣿⣽⢷⣻⣗⣷⣳⡵⣕⡭⡹⡕⡷⣕⢟⡾⣻⣻⡾⣮⣎⢦⢱⠨⢢⠡⢃⢕⢔⠨⡐⠌⢔⠨⡙⣽⣯⣿⣿⣾⣕⡀\n                     ⣰⢿⡿⣽⣿⣻⣳⠣⡃⢌⠢⢑⢐⠅⡪⢰⢑⢅⠪⡸⡼⣯⣿⣽⢯⢗⢕⢅⢇⡮⣮⣗⡿⣯⢷⡓⣽⣺⣗⣯⣟⢯⣗⣯⢷⡻⣞⡿⣽⢾⣷⢿⡿⣯⣟⣷⢷⡵⣕⡗⡽⣝⢝⡿⣽⡾⣧⡇⣇⠅⡅⠕⡐⢅⡇⢌⠌⡂⡊⠔⡨⢻⣟⣿⣾⣞⣷⡀\n                    ⣼⣽⢿⣻⣿⡻⡺⡜⠌⠔⡡⠨⡂⡢⠣⡪⡊⡆⡆⣵⣽⣻⣯⡟⡎⢏⢅⡷⣽⢿⡽⣷⢿⣽⣳⢿⡺⣞⡞⣞⢞⢼⡱⡕⣝⢵⢝⣕⢯⢯⢻⢺⢝⢿⢽⢯⣟⣿⣽⣷⣟⣮⣎⢧⡫⣳⢻⣻⣽⣮⢎⢆⢑⠌⡂⠧⡱⡈⡂⡊⠌⠔⡱⡹⣿⡿⣾⣷⣿⡄\n                   ⣼⣳⡿⣯⡿⡮⡯⡳⡡⠡⡑⡐⢅⢪⢪⢕⢎⢮⣫⣾⣟⣾⡻⡪⡨⡪⣮⡷⣟⣯⢿⣻⢯⡻⣚⡮⣳⡹⣜⢮⡪⡝⡵⡕⡧⣇⢗⢵⢱⢣⡳⡝⣜⠪⠫⡫⣻⢺⣺⢽⢾⣯⡷⣯⣷⣣⢇⢏⢞⢮⡻⣽⣮⢢⢑⠌⡂⠕⢌⢂⠪⠨⢊⠰⢽⣺⢿⡿⣷⣯⡿⣄\n                  ⡼⣽⣽⢯⡿⡽⡝⡎⠗⢌⠌⣂⢪⢨⢢⢇⣗⢽⢵⣟⢵⡟⡇⢕⢜⣼⣽⣗⣿⣻⢽⢝⡮⡳⡝⡵⡝⡵⡝⣎⢧⢳⡱⡝⡎⣏⢎⢮⡣⡳⣱⢱⢕⢕⡏⡗⡎⣎⠧⡓⡯⡻⣪⢟⡿⣞⣯⣿⡵⣝⢕⣝⢎⡿⣗⡧⣪⡐⠅⢕⢐⠡⡡⢑⠌⠌⣞⣿⣽⣟⣷⢿⣷⡂\n                 ⣰⣟⣽⣾⢿⣝⢧⢣⢃⠣⠡⡊⡢⡱⡱⡹⣕⢗⡿⣽⢻⢐⠱⡸⡼⣝⣯⣾⡳⡯⡺⣕⢯⢪⠵⡕⡧⡳⡕⡯⣪⢳⢝⢮⢳⡹⣪⢯⢺⡪⣏⢮⡺⡜⣕⢵⢣⢣⢣⢫⡪⡺⡜⣎⢗⢽⣫⢿⣳⡿⣗⡷⡭⣣⡻⣪⣟⣮⢺⢌⠢⠡⡑⡐⡡⠨⡨⡐⢝⣿⣽⣾⢿⣿⣻⡄\n                ⢰⡿⣽⣻⣞⣯⡺⡪⡊⡢⠡⡃⡕⢌⢎⢎⡯⣾⢿⡽⡪⡊⡔⣵⣻⢯⣟⣗⢷⢝⢎⢪⡪⡪⡣⡯⡺⡵⣝⢮⡳⡕⡇⡏⡎⡇⡇⡇⡇⡇⡇⡎⡎⡎⡎⡮⡪⡪⡪⡪⡪⡪⣎⢳⢕⡳⡱⣕⢯⣻⣽⣟⣿⣽⡲⡝⣪⢳⡯⣗⢵⡱⡑⡐⠌⠔⡡⠢⠨⡂⢯⢿⣿⣿⢽⣿⢷⡀\n               ⢠⣿⣻⣻⣽⢞⢮⡺⡘⡐⡔⡑⢔⢑⠰⡱⣽⣽⣿⡫⡎⢎⢢⣳⣟⢾⣻⢽⡺⡕⡕⡥⡣⡣⣗⡽⡺⡝⡞⡼⡜⡜⡎⡎⢎⢌⠌⢆⢣⠱⡑⡅⢕⢐⠕⡜⢌⢢⢱⢘⢜⠸⡸⡜⣜⢜⢜⠽⣜⢮⣺⣪⢿⣽⣾⡯⣗⣕⢇⣯⢿⣧⡣⡣⡊⢌⢊⠄⢅⠕⡠⢑⡻⣯⣿⣿⡾⣿⣧\n               ⣞⣯⡿⣽⡽⣝⢕⠣⡱⡨⡢⡪⡢⡢⡣⡫⣾⡿⡎⡎⠔⣕⣯⢷⣯⣟⣗⢝⡜⣌⢞⢆⢧⡻⣜⢎⢏⢎⢪⠪⡺⢸⠨⡂⢕⢐⢌⠢⡑⡐⢅⢊⠢⢢⢑⠜⡨⢊⡢⡢⡣⠣⡑⡍⡎⡎⡮⣪⢳⣣⡳⡪⡇⣷⣻⣿⢽⡮⣇⢗⢿⣯⢷⣕⠱⣐⢑⢌⢂⢊⠄⢅⠪⣫⣟⣿⣿⣳⢿⡇\n              ⢨⣿⣿⢿⡽⣞⢵⢑⠕⡱⣸⣘⠪⣊⢎⢮⢯⡿⡝⡜⡰⡱⣗⣽⣻⠾⣕⢴⢱⢱⢸⢸⢕⢗⢝⢔⠝⡘⡌⡢⠣⡑⡑⢌⢢⠡⡂⢆⠕⡨⡘⢔⢅⢕⠡⣂⢊⠢⡱⠸⢨⠨⡊⡎⡆⡣⡱⡸⢸⢸⡰⡝⣝⢎⡮⣺⢽⣟⡿⣮⢇⢯⣺⢿⣳⡇⡎⢆⠢⠱⡐⡡⢑⠨⠢⣻⣺⢿⣯⣟⣿⡀\n             ⢀⣯⣷⢿⢯⡿⣕⠇⢅⢪⢶⢸⢸⢸⢜⡵⡯⣟⡯⡣⡱⡸⡾⣽⢾⣽⢝⣔⠵⡱⡱⣨⢳⡹⣱⠱⢅⠕⡡⢃⠪⡈⡢⡊⢆⢊⢪⢐⠡⢊⠢⡑⡡⢂⢊⢊⠢⠣⡑⠌⢌⠢⡑⡨⡐⢥⢱⢸⢨⢪⠪⡪⣪⢺⡱⣙⢎⣗⢯⣿⣻⣳⢱⢪⣟⣿⣻⡜⣔⡕⢕⠐⠌⠔⡡⢑⢜⢮⣟⣿⣷⣻⣇\n             ⢰⣿⣿⡽⡯⣟⡼⡈⢎⢧⢱⢡⢣⡳⣝⢮⢿⡯⡳⡑⣕⢽⣝⣾⣟⢷⡹⡸⡸⡨⣪⢪⡪⡪⡪⡊⡆⡑⢌⠢⡑⢌⠢⡊⢎⠢⡱⡨⠨⡂⠕⡐⠌⡂⢅⠢⡑⡡⢊⠌⡢⠡⡂⡢⠨⡂⢅⢕⢜⢐⢅⢇⢇⢧⢳⢱⢹⢼⢝⣿⣻⣽⡵⣓⢝⣽⣟⣧⢊⠎⡆⠕⠅⢕⢐⠡⢪⢺⣺⢽⣷⣗⣿⡀\n             ⣿⣿⣗⡿⣽⣳⠣⣪⡺⡸⡠⡣⣳⢽⡪⣞⣯⢏⢎⢆⢗⡯⣞⣿⡺⡕⡕⡕⢕⠕⢕⠕⡕⡑⡕⢕⠑⠌⢜⠨⠨⡂⢕⢌⠢⡑⢔⠨⢂⢊⠌⠢⡑⠌⡂⢅⠢⢂⠅⡢⠢⡑⡨⢐⠡⡨⢂⠪⡰⡱⡱⡡⡃⡇⡇⡗⡕⣕⢯⡳⣟⣷⣟⢮⡱⣳⣻⣽⡎⡪⠪⠡⢃⠅⡢⠡⡡⡣⣳⢯⣿⣳⣻⡇\n            ⢰⣿⣿⣳⣻⢺⢮⢑⠜⣡⢳⢱⠱⡵⣻⢮⢿⣺⢕⠅⡇⣯⢾⣯⢷⢝⢎⠎⣦⢱⡑⡕⡕⢅⢃⢎⠢⡑⠅⡕⠌⢌⠢⡑⢄⠕⡨⢐⠌⡂⢆⢅⠕⡐⠅⡊⢄⠕⡐⢅⠢⡑⢔⠨⢂⢑⢐⠡⠡⡑⢅⢇⢎⢌⢊⠢⣳⡱⣱⢱⣝⢽⡾⣯⢷⡹⡮⣻⣯⣷⠡⡣⡑⡡⢂⠢⡑⡐⡱⣱⣻⢾⣻⣷⣻\n            ⣸⣿⣗⢗⡽⣹⡪⢂⢪⢪⢸⠡⡣⣻⢕⢯⣿⡳⡑⡅⣇⢯⣟⡾⣝⢕⢕⢕⢬⢒⢅⢇⢇⢅⠣⠪⡐⢌⠂⢇⠇⢕⠨⠨⡂⢌⢂⠅⡊⢌⢊⠢⠡⡊⢌⢂⠅⡢⢊⠔⡐⠌⠔⡡⢑⠐⢅⠪⡈⡢⡑⡔⢥⠡⡱⡱⡨⡂⡧⡣⣳⢽⢽⣯⢿⡪⣯⢗⣿⢾⡧⡱⡸⡐⠅⡊⠔⡨⢸⢸⡾⣟⣿⣷⣻⡂\n            ⣾⣿⡯⡷⣝⢮⠊⢔⢱⡪⢢⢱⢸⢕⡏⣯⣷⢏⠎⡜⡮⣯⢷⡙⡎⡮⡪⡢⡳⡹⡜⡎⡎⠔⢅⠕⡨⢂⠅⢕⠨⢂⠅⢕⠨⡐⡐⢅⢊⠢⢡⠡⡑⢌⠢⡑⠌⢔⠡⡪⠨⡊⢌⢂⠅⢅⠅⡢⢂⠢⢊⠪⠢⡑⠜⡌⡪⡢⡣⣏⢮⢪⢯⣿⣻⣗⣽⣚⢾⣻⣷⢱⢘⠜⡨⢐⠅⡊⢌⢞⡽⣿⣽⣿⡾⡇\n           ⢀⣿⣿⣺⢯⢺⠌⢌⢢⢗⠥⡱⡨⣪⡳⣹⢽⡯⢮⠡⣳⢵⡿⡽⡮⡣⣗⢝⢜⢜⢜⠜⡕⡱⢑⠡⢂⢊⠄⡕⡐⡑⡐⢅⠢⢑⢐⠌⡂⡢⡑⢅⠕⢌⢂⢊⢔⢑⠔⢡⠨⢊⠔⡁⡢⢑⢐⠡⡂⠕⡨⢂⢑⠕⢌⢊⢆⢕⢕⢕⢕⢕⢝⣗⣟⣷⣟⣼⡪⣝⣯⣿⡪⡢⢑⠌⠔⡨⢐⢡⠳⡹⡵⣷⢿⡿⣗\n           ⢐⣿⣟⣗⢯⢎⠪⡐⣑⢳⢕⢱⠨⣲⡻⣺⣟⡯⡣⢱⢕⣿⣽⢯⡳⣫⢺⢜⢜⢆⢕⢑⢌⢎⠢⠡⡑⡐⢅⠢⢊⠔⡨⢂⠅⠕⡐⡡⠨⡂⠪⡐⡡⢂⠪⡐⠔⡁⡪⢐⠜⠄⢕⢐⠌⡂⡢⢑⢐⠅⡢⠡⡂⠕⡐⢅⠪⡪⡪⡣⡣⡣⡣⣗⢿⡷⣟⣞⢜⣳⢽⡷⡇⡇⡗⢥⢑⠨⡐⢔⠡⡩⢯⢾⣻⣻⣯\n           ⢸⡿⣿⢽⡽⡪⢐⠔⡰⡱⢑⢔⢭⣪⡞⣵⡿⡵⣑⢱⢝⣿⣞⡇⣗⢕⣓⢇⢯⢢⢑⠕⡜⡐⠅⡕⡨⢐⠡⡨⢂⠌⢔⢐⠅⢕⠨⡂⠕⢌⠪⡐⠌⡂⢅⠢⡑⢌⠰⡐⢌⠪⡐⠔⡡⢂⠪⡐⠔⡕⡐⢅⠢⡑⢜⢔⢡⢣⡫⣣⢫⢪⢪⢞⣽⢿⣯⢗⡽⡪⡿⣿⢕⢕⢕⠕⡌⡢⠊⢔⠱⠨⡳⣫⣷⡳⣫\n           ⢘⣿⡽⣯⢯⡪⣂⠪⡂⢎⠢⡃⡮⣺⣺⢺⣻⡽⡐⢕⡽⡾⣗⡯⡪⡣⡣⡣⡣⡣⠢⢱⠰⡨⠨⡂⢌⠢⡑⡐⡡⠊⢔⠐⢅⠣⢑⢌⢊⢢⢑⠌⢌⢂⠅⡊⢔⠐⢅⠪⡐⡡⢂⠕⡐⡡⢂⢊⠌⡂⡪⠠⡑⠌⢔⠱⠨⡪⡚⡼⡸⡘⡜⡽⣽⣻⣽⡽⡹⣜⢽⣻⡕⡕⡕⢅⠕⡐⠅⢅⠕⡡⣫⣗⡷⡽⣝\n           ⢘⣯⣟⣿⣯⢯⢪⢸⠨⡂⡪⡂⡯⡾⣿⢽⣯⣗⠅⡇⣗⣿⢿⡝⣎⢏⢜⢜⢔⢕⢅⢇⠥⡑⢅⢊⠔⡡⢂⢊⠄⡅⠕⡨⢂⢑⠔⡜⡨⠢⡂⡣⢁⠢⢑⠨⡐⡡⠡⢊⠔⡨⢐⠌⢔⢐⠡⢂⢑⠔⡨⠨⡂⢕⠡⡋⡊⢦⢳⢹⠐⡕⢵⢝⣷⣻⣯⢯⢪⢪⣟⣿⡪⡂⠇⢕⠐⢌⠌⡢⢑⢰⢱⣗⣿⣪⢷\n           ⠨⣿⣳⣿⢯⡯⡂⡧⡣⢂⢎⢪⢪⣻⢽⣹⣷⢷⡑⡕⡽⣽⢯⡯⣎⢎⢎⢎⢇⢧⢣⢓⢇⠪⠢⡂⡪⠸⡐⠡⢊⠄⢕⢠⢑⠄⢕⢘⠌⢜⢐⢌⠢⡡⡑⢌⢂⠪⠨⢂⢊⠄⢅⠪⢂⠢⠡⡑⡐⢌⠢⡑⢌⢪⢪⠨⡊⡎⡞⣜⢌⡮⡳⣝⣾⣟⡾⣝⢜⣜⡾⣟⡮⠪⢸⢐⠡⠡⡂⡢⠡⡡⡫⣾⣽⣞⢽\n           ⠨⣷⣟⣾⢿⡽⡨⡊⠢⠡⡪⡒⡕⡵⣻⣺⣟⡿⡸⡨⡺⣯⡿⣝⣎⢎⢎⣎⢇⢗⢕⢕⢕⢕⢱⢐⠌⢕⠨⡘⡐⢌⢂⠢⠢⡡⢑⢐⠅⢕⢐⠢⡑⢔⠸⡐⢅⠕⡡⢑⠄⢅⠕⠨⡂⠅⢕⠨⡐⢅⢣⠨⡂⢅⠢⡑⡜⣜⢎⣞⢜⢎⡞⣗⣽⣯⡿⣇⢳⡸⣽⣟⢎⠕⡑⢄⠅⢕⢐⠌⠌⢔⢝⣗⡿⣾⣗\n            ⣷⣗⣯⢿⣯⢗⠌⢜⠨⣲⡑⡐⡹⡪⣞⣿⣯⢗⢕⢝⣯⣿⣽⡺⡜⡜⢽⢱⢱⢣⢣⡣⡳⡐⡡⡊⢔⠡⡂⡪⢐⢐⠡⡑⡨⢂⠅⡪⠨⢌⠪⡐⡡⠨⢂⠅⢌⢂⢅⠪⡰⡈⡊⢄⢃⠅⡊⠔⡡⠡⡑⠌⡌⠢⡊⢜⠜⣜⢜⡮⡳⣝⢗⣟⡾⣯⡇⣇⢯⣷⣟⢌⢪⢈⠢⠡⡡⢂⠪⠨⢢⢫⢮⣻⣿⡧\n            ⢯⣗⣯⢿⣞⣯⢪⠐⡅⡏⡎⡔⢼⢙⣞⣯⣿⡽⡔⢕⡿⣾⣞⣗⡝⡎⣕⢕⢕⢕⠕⡕⡕⢅⠲⡈⡢⢑⢌⠢⡑⡐⢅⢂⠢⠡⢊⢐⠍⢔⢁⠢⢊⠌⠢⠡⡑⡰⢐⠡⡂⡢⢊⠔⡐⠅⡊⠌⢔⠡⢊⠪⢰⢑⢜⢜⢜⢼⡱⣝⢮⡳⣫⣯⣟⣷⢝⢔⢗⣿⡽⡊⠔⢔⠡⡑⠄⢕⠨⡨⢸⢜⣟⡾⣽⡇\n            ⢹⣳⢽⣯⢷⡳⡑⡡⡊⡢⠣⡱⡹⠰⣕⢿⣽⣾⡝⡔⡯⣿⣽⡾⡵⡹⡸⡸⡸⡸⡱⡁⡇⡇⡝⢌⠆⢅⠢⠡⡂⠪⡐⡐⠅⠕⡁⡢⢑⢅⠆⡱⡐⡡⡑⡑⢔⠨⢂⠅⡂⡪⠐⢌⠢⡑⢌⢊⠆⡅⢇⢎⠆⡣⢪⢪⢳⢱⢱⢪⡣⣯⢿⣯⣷⣫⢪⢪⡿⣿⢝⢜⠨⢂⠅⢌⢊⠄⢕⠠⢣⡫⣮⣿⢿⡁\n            ⢐⣯⢿⣺⢿⣝⢬⠐⢔⠸⡨⣢⢡⠱⡸⡽⣽⡷⣯⠪⡪⡳⣯⣿⢕⢕⢕⢕⢕⢕⢕⢅⢣⢣⡋⡢⡑⢅⠪⡈⡢⢑⢐⠌⢌⢊⠔⡨⠂⢅⢊⢐⢐⠔⡐⢌⢂⠅⢅⢊⠔⡐⢅⢑⢐⢌⠢⠢⡑⢌⢢⢣⢫⢊⢎⢎⢎⢪⢪⡪⣞⡽⣿⣻⢮⢪⢒⢵⣻⣯⢣⢱⢈⠢⡑⡡⢂⠕⡐⡡⡳⡽⣾⣻⣟\n             ⣳⣟⣽⢽⢮⢣⢊⠌⡊⠔⢌⢇⠕⢵⢝⣗⣿⣽⡕⡕⣝⣽⡯⣗⡧⡣⡫⢺⡱⡕⡕⢕⢕⢎⠪⡘⡔⡡⢊⠄⠕⡐⡡⢑⢐⠌⢄⠕⡁⡢⢑⢐⠡⡨⢂⠢⡑⡰⢐⠌⡂⢅⠢⡡⢂⠕⡑⢌⢪⢸⢨⢢⢫⢱⢜⢢⡱⣰⡹⣼⣻⣯⡯⡏⢎⢎⢯⣿⢪⠒⢌⢆⢑⠔⡨⢐⠌⣆⢧⢏⣟⣾⣿⠇\n             ⢸⣳⢝⣽⣝⣕⠢⡑⠨⢊⠜⡬⡘⢜⠵⣕⢿⣺⢷⡱⡘⣞⣿⣻⣽⣪⢝⢔⢱⢝⢜⢸⢸⢰⢙⢜⢌⠆⢕⠌⡊⢔⠨⢂⠢⠪⡐⠌⢔⢐⠡⢂⠕⡠⢑⠰⡐⢌⠢⠡⡊⠔⡡⠢⡑⡌⢌⠢⡱⡁⡎⡎⡎⣎⢎⢮⡺⣕⢽⣞⣯⡷⣏⠎⡜⣎⣿⡳⠡⡊⢌⢆⠢⠡⡂⠅⡎⣞⡽⣽⢽⣳⡿⠁\n              ⢿⣫⣷⢿⣪⠕⠌⠌⡆⡕⡕⡸⡨⡫⣪⡫⣟⣯⣷⡑⢔⢯⡯⣿⣞⢮⡣⡕⡱⢹⢸⢱⢱⢱⢱⢱⢱⢑⠬⡘⡐⢌⠢⡡⢑⠌⢌⢂⠢⠡⡑⡐⢌⠢⡑⡐⢅⢕⢑⢌⢬⢐⢕⢕⢊⢎⠜⡔⢜⢜⡜⣜⢜⢼⢕⡽⡮⣷⢿⡽⣝⢊⢎⢞⣾⣻⢜⠨⡐⢅⠢⠡⡑⠌⠢⡱⣱⢿⡽⣽⣮⡏\n              ⠹⣟⡿⣯⢷⡝⡌⡊⣎⢢⢣⢪⢯⠪⡸⡪⡯⣟⡾⣗⠕⡕⢽⡳⣟⡷⣝⢼⡪⢪⢢⢳⡱⡣⡣⡣⡣⡣⡱⢡⢑⡑⠌⡢⡑⠌⡂⢆⢑⢑⠌⢌⠢⡑⡐⠅⠆⢕⢐⠸⡑⡕⢕⢕⢕⢅⢇⢎⠇⡇⣇⢮⢮⡳⡫⡾⣽⣟⡯⡻⢐⢕⢕⣽⣟⡮⡢⡱⡈⡢⠡⡑⠌⢌⠪⣪⣺⡿⣽⣻⢾\n               ⢿⣿⣻⡯⡯⣪⠪⡞⢔⢹⢘⡺⡱⢸⢹⣪⡻⣯⢿⡧⡣⡹⣻⣽⢿⣝⣗⣝⢆⢧⢳⡹⡪⡣⡧⡣⡇⡇⢇⢕⢪⠱⡐⢌⢪⢨⢢⢑⢐⠅⡢⢑⠌⠔⢅⢣⢑⢐⢅⠕⡌⢇⡃⡇⡎⡆⡇⡗⡵⡕⡯⣞⢵⣱⣽⢷⣻⡺⡈⡎⣎⢾⣻⢺⢸⢐⠌⡂⡢⢑⢐⠅⢅⢧⣳⡽⣟⣷⣻⠃\n               ⠈⣿⣯⡿⣽⢮⣳⡹⡘⡌⡆⣗⢵⠡⡳⣳⢯⡺⣯⣿⣳⡑⡭⡫⡿⣽⢾⣦⡹⡜⣆⡯⣫⡳⣝⢎⢧⡫⢎⢆⢇⠕⢜⢰⢡⠣⡪⡊⢆⢣⠨⡂⡪⡘⡐⢅⠕⡡⢢⢑⠜⡔⡜⢜⢌⠎⢎⢞⢮⢹⢜⢮⡿⣽⡾⣟⡕⡢⡳⣹⢼⡿⡱⡹⡈⡢⢑⠌⠔⡁⡢⢊⣮⣳⣳⣿⣻⣾⡏\n                ⠹⣷⣿⡯⣷⡳⣝⢞⢌⠮⣗⠹⡌⢜⡜⣝⢎⢞⢾⣽⣳⢡⠣⡣⡯⣻⣾⣻⣮⡲⡝⡮⣝⢮⢯⡳⣝⢮⡣⡇⡝⡌⡆⡇⡕⢕⠌⡎⢆⢣⢱⠰⡒⡜⢔⢕⢵⢱⢱⢱⢱⢜⠜⠌⢜⢰⢸⢸⢕⣯⢿⣽⢿⢝⢇⣕⢧⣫⣾⡻⡕⡕⡕⡐⠅⡅⡊⢌⠢⡨⣺⣳⣳⣿⡽⣗⡿\n                 ⠹⣾⣻⣳⢿⣕⢯⡪⡪⢪⠳⡕⡅⠕⢕⢝⢜⢝⣷⢯⣗⡌⡪⢌⢳⣳⣟⣾⣻⣮⢱⡳⣣⣗⢵⣣⢳⢹⢜⡪⢮⢣⢇⢧⢣⡣⡣⡣⡣⡣⡇⡇⡣⡕⡽⡜⡎⢇⢗⢕⢡⢊⡊⢎⡇⡯⡾⣽⢯⡿⡯⡋⡣⣓⣮⡿⣾⡳⡹⡸⡸⡐⢜⠌⡂⡪⠠⡱⣪⣿⣽⡷⣿⣯⡷⠁\n                  ⢓⢿⣺⣻⢾⣳⢵⡪⣰⡱⡹⡪⠌⡆⡪⡘⡜⣜⢿⣞⣗⢵⡡⠣⡣⣫⢾⢾⢽⣻⣞⡾⣜⢞⣜⢮⢑⢑⠌⡖⡕⣍⢗⢵⢝⢜⢎⠳⡩⡪⡪⡪⡪⡸⡸⡸⢘⠌⡢⡱⣰⢣⣳⣽⣻⣟⣿⡻⣝⢕⡖⣝⣾⣽⣟⢇⢇⠣⡣⡱⢈⠢⠡⡂⡪⡸⣜⣿⣿⣯⢿⣟⣿⠃\n                   ⢹⢵⡯⡿⣝⢷⢽⣺⣪⡺⣝⢌⠜⡰⢘⢜⢜⢮⡫⣿⣷⢽⣱⡱⡨⡹⢽⢯⣯⢿⣽⣯⢷⣳⢽⢕⢧⡪⡪⡪⡪⡎⣇⠫⢨⠠⠕⠕⢕⠡⠢⡑⢌⢢⠢⡕⡼⣜⣞⣗⣿⣗⣿⢾⣻⢪⢮⣞⢵⣽⢷⡿⡯⡳⡑⡐⢅⢊⠄⢕⠨⡨⢂⢪⢮⢯⣿⣿⣯⣿⣯⠃\n                    ⠫⣟⣿⣽⢵⡻⡧⡳⣣⢇⣗⢌⠪⡢⠨⡪⡳⡝⣮⡻⣿⣷⢽⡵⣕⢕⡹⠹⣝⢾⢽⣟⣿⣽⣟⣾⢼⢮⡑⣵⢹⡸⡸⡰⡱⡱⣡⢕⡜⣕⣍⢞⣼⢵⣺⣽⣾⣾⣻⣾⣻⢽⡳⣳⢯⣫⣞⣿⡾⡟⡝⡜⡰⢈⠢⠡⡂⡑⡐⡡⢂⢎⢮⣫⣿⣻⣿⣺⡿⠃\n                     ⠹⣾⣻⣽⡯⡿⣽⡸⡰⡱⢯⢣⢪⢑⢌⠢⡫⡺⡼⣕⢟⣿⣻⣞⡷⣵⡹⡰⡙⡕⡽⢽⣞⣯⢿⣻⡯⣟⣷⣟⣾⣽⣮⣯⣿⣺⡷⣿⢷⣻⣿⣻⣟⡿⡯⣷⣻⢽⢵⡫⡗⣝⡼⣾⢷⡿⣫⢣⠣⡃⢎⢐⠅⡪⠨⡐⠌⣂⢎⡮⣗⣿⣺⣿⣽⣳⡿⠁\n                      ⠙⣯⡿⣟⣿⣗⣟⣎⢎⢜⢎⢎⢢⠡⡣⡊⢎⢪⢺⢝⡗⣟⢿⢿⣗⣯⣗⣗⣵⡸⡸⡸⡪⡳⡹⡝⡯⣗⡯⣷⡻⣾⢯⣟⡷⣟⡿⣻⣳⢯⢷⢝⡽⡣⡗⢏⢭⣱⢵⣻⣾⢿⡻⠫⡩⡢⡑⢅⢊⠢⢑⠨⡐⡡⠊⢜⢸⣪⣿⣻⣯⣿⡿⣾⠽\n                       ⠈⢻⣿⢿⣺⣟⣮⣗⡯⣞⣔⢅⠕⡜⡜⡌⡢⢣⠣⢫⢺⣝⢯⣟⣿⢾⣾⣾⣞⣷⢵⣕⣕⣅⢇⠣⡣⢹⢸⢸⠸⡱⢕⢝⢎⢎⢇⢳⢙⢝⣌⡮⣮⣪⡾⣮⣯⢿⢯⢏⢇⢕⠱⠩⡊⠔⡁⡢⠡⡡⢃⠢⢂⠕⡁⡎⣾⣞⣿⣿⢿⣽⠋\n                         ⠹⢿⣿⣺⣷⣯⢿⣽⡾⣧⢣⠪⡪⡒⢌⢂⢇⢅⢣⡣⣗⢕⢯⢯⢗⡯⣿⢽⣯⢿⣞⡷⣟⣯⡿⣞⡶⡵⣕⣜⣜⢦⣳⢵⣣⣷⢯⣿⣾⣽⡷⣿⢽⢗⢏⢕⢕⢱⠸⡐⡑⡑⠌⢌⠢⡊⢌⢂⠅⡪⢐⠌⣔⢽⣞⣿⣿⣟⡯⠃\n                          ⠈⢻⣿⡾⡿⣿⡾⣯⡿⣵⡣⡣⢧⡕⡐⢌⠪⡢⡣⢳⢅⠣⠣⡳⡱⡱⣝⢞⢯⢗⣿⣻⢯⡿⣿⢽⢯⣻⣺⢮⢿⢾⢟⡿⡾⡿⣻⢺⢱⠹⡘⢕⢱⢑⠡⢡⠡⡑⢔⠨⢂⢅⢣⠑⡜⡐⢬⢸⡰⡱⣸⢼⢝⣿⣻⣿⠋\n                            ⠘⠿⣿⣟⣿⣟⣿⡿⣿⣾⣔⢹⢸⢰⠡⠢⡑⡑⡇⣧⡑⢌⠌⡊⡊⡊⢇⠫⡪⠪⡃⢏⠌⢕⢑⢑⠌⡪⠨⢊⢑⠌⠢⡑⠔⡡⠢⡃⠇⢅⠕⠄⡅⠕⡨⡰⡢⡣⢱⢰⢡⠱⣱⡸⡽⣵⡫⣞⢮⢯⡷⣿⠟⠁\n                              ⠙⠿⣿⣽⣷⣿⣿⢿⣾⣷⣕⡕⡍⡎⢔⢡⢨⠹⢾⢳⡨⡂⡪⡐⡅⢌⠢⡑⠌⡂⢅⠕⡐⡡⠨⡐⡡⢑⠄⢅⠕⡨⠨⡐⢅⠪⠨⡂⡊⢬⢒⢍⢎⢎⠎⡔⢕⢔⢆⣯⣞⣾⣟⣗⡽⡯⣿⣽⠟⠁\n                                ⠙⠻⣿⣾⣿⣻⣟⣿⣿⣟⣷⣳⡵⣕⡜⡌⣊⠢⠡⡃⡓⡢⡱⣁⢣⠱⡑⢌⢂⠧⡢⣊⠊⠦⢌⢂⠪⡐⢌⢔⢅⠎⡆⢇⢳⢨⡪⡢⡣⡑⠌⠆⡇⡇⣗⣽⣻⣽⡿⡯⣞⣮⡯⡿⠛\n                                  ⠈⠻⢯⣿⢿⣾⣽⣻⡿⣟⣿⢯⡷⣧⡱⣕⡕⡜⡔⡢⢂⠢⠡⡃⢎⠢⡑⢔⠱⠸⡱⡑⢅⠪⠨⡘⠔⢕⠔⢕⢇⠖⡱⡐⢔⢡⢲⣸⢼⣕⣗⣽⢾⣞⣿⣽⡽⣯⢿⠽⠋\n                                     ⠙⠻⣯⣿⣽⣿⣟⣿⣯⢿⡾⡾⣽⡺⡳⡱⡨⢂⠅⠕⡐⡡⡨⢂⢕⡜⡌⣂⢪⡐⡌⡪⡐⡅⢕⣜⢔⡢⣣⢣⢇⢧⣳⣻⣺⡽⣞⣷⣟⡿⣽⣳⢯⡿⠚⠉\n                                        ⠉⠻⢷⡯⣷⣻⡽⡯⣯⡳⣏⡯⣞⣞⣮⣯⣳⢵⣣⢧⣳⢵⡣⣇⢧⢣⡣⡳⡝⡪⡪⡺⣪⢷⢽⣺⢮⡯⣿⣺⣷⣿⢿⣻⣗⣯⣯⠷⠛⠁\n                                           ⠈⠛⠳⢿⣽⣞⣽⣷⣿⡽⣟⣿⣽⢾⢯⣯⣟⣮⣯⣿⣺⣽⢵⢯⢗⣗⣵⣳⣽⣯⣿⣟⣷⢿⣻⣿⣻⣽⣾⡿⡟⠟⠉\n                                               ⠈⠉⠛⠻⢟⣿⣿⣾⣺⣻⣟⣷⣯⣿⣾⣽⣳⣽⡾⡽⡿⣞⡯⣟⣿⡿⣷⢿⣾⣻⡿⠟⠟⠉⠁⠁\n                                                      ⠉⠉⠋⠋⠟⠟⠟⠿⠽⠿⠾⠾⡽⠿⠷⠟⠟⠟⠛⠙⠉⠈",
+          "cols": 118,
+          "rows": 72,
+          "mode": "braille",
+          "alt": "Braille stipple plate of Jupiter's north polar region, Cassini flyby map",
+          "file": "design/ascii/plate-jupiter-night-braille.txt",
+          "svg_file": "design/ascii/plate-jupiter-night-braille.svg",
+          "png_file": "design/ascii/plate-jupiter-night-braille-art.png",
+          "look": "night",
+          "generator": "python3 scripts/ascii_plate.py image media/ascii-src/PIA07783.jpg --cols 130 --mode braille --isolate dark --braille-gamma 0.7 --look night",
+          "source_note": "Standalone ASCII plate from NASA/JPL/SSI PIA07783 (Jupiter north polar map), not derived from the Webb image. Display from svg_file or png_file."
+        }
+      }
+    ],
+    "videos": [
+      {
+        "id": "vid-aram",
+        "title": "Explore Aram Chaos on Mars with Mars Express",
+        "url": "https://www.youtube.com/watch?v=Q4gZugJKY0o",
+        "platform": "YouTube",
+        "creator": "European Space Agency, ESA",
+        "duration": "4:54",
+        "duration_seconds": 294,
+        "published": "2026-12-16",
+        "context": "A flight over Aram Chaos, an eroded crater about 280 km wide and 3 km deep whose floor collapsed when underground ice melted and drained away.",
+        "embed_allowed": true,
+        "license_note": "Official ESA channel; link or embed only",
+        "source_platform": "youtube",
+        "embed_strategy": "youtube_embed",
+        "post_url": "https://www.youtube.com/watch?v=Q4gZugJKY0o",
+        "embed_id": "Q4gZugJKY0o",
+        "fallback_url": "https://www.youtube.com/watch?v=Q4gZugJKY0o",
+        "attribution": "European Space Agency, ESA",
+        "aspect_ratio": "16:9",
+        "verification_badge": "PRIMARY CLIP"
+      },
+      {
+        "id": "vid-gaia",
+        "title": "Hear 20 000 pulsating stars across the Milky Way, as seen by Gaia",
+        "url": "https://www.youtube.com/watch?v=txHaW48cHg0",
+        "platform": "YouTube",
+        "creator": "European Space Agency, ESA",
+        "duration": "0:39",
+        "duration_seconds": 39,
+        "published": "2026-12-02",
+        "context": "Sonified Gaia data on variable stars (Cepheids, long-period variables, RR Lyrae, Delta Scuti), which are central to measuring cosmic distances.",
+        "embed_allowed": true,
+        "license_note": "Official ESA channel; link or embed only",
+        "source_platform": "youtube",
+        "embed_strategy": "youtube_embed",
+        "post_url": "https://www.youtube.com/watch?v=txHaW48cHg0",
+        "embed_id": "txHaW48cHg0",
+        "fallback_url": "https://www.youtube.com/watch?v=txHaW48cHg0",
+        "attribution": "European Space Agency, ESA",
+        "aspect_ratio": "16:9",
+        "verification_badge": "PRIMARY CLIP"
+      },
+      {
+        "id": "vid-clipper",
+        "title": "Why Is NASA’s Europa Clipper Coming Back to Earth?",
+        "url": "https://www.youtube.com/watch?v=5bTBN7nI62E",
+        "platform": "YouTube",
+        "creator": "NASA Jet Propulsion Laboratory",
+        "duration": "1:47",
+        "duration_seconds": 107,
+        "published": "2026-11-25",
+        "context": "Explains the Dec. 3 Earth gravity assist that bends Europa Clipper’s path toward Jupiter, saving fuel for science instruments.",
+        "embed_allowed": true,
+        "license_note": "Official NASA JPL channel; link or embed only",
+        "source_platform": "youtube",
+        "embed_strategy": "youtube_embed",
+        "post_url": "https://www.youtube.com/watch?v=5bTBN7nI62E",
+        "embed_id": "5bTBN7nI62E",
+        "fallback_url": "https://www.youtube.com/watch?v=5bTBN7nI62E",
+        "attribution": "NASA Jet Propulsion Laboratory",
+        "aspect_ratio": "16:9",
+        "verification_badge": "PRIMARY CLIP"
+      },
+      {
+        "id": "vid-local-clipper-anim",
+        "title": "NASA's Europa Clipper Mission Animations (excerpt)",
+        "url": "https://images.nasa.gov/details/JPL-20220310-CLIPPRf-0001-Europa%20Clipper%20Mission%20Animations",
+        "platform": "NASA Image and Video Library",
+        "creator": "NASA/JPL-Caltech",
+        "duration": "0:48",
+        "duration_seconds": 48,
+        "context": "Excerpt (about 1:58-2:46 of the source) from NASA JPL animation sequences showing Europa Clipper leaving Earth, deploying and travelling to the Jupiter system. Local direct-play file for the 3D page face. Animation, so label it as a rendering, not footage.",
+        "license_note": "NASA media usage guidelines: NASA content is generally not subject to copyright in the United States; credit NASA/JPL-Caltech",
+        "source_platform": "nasa_esa_direct",
+        "embed_strategy": "direct_mp4",
+        "direct_media_url": "media/video/nasa-europa-clipper-mission-animation.mp4",
+        "poster_file": "media/video/nasa-europa-clipper-mission-animation-poster.jpg",
+        "attribution": "NASA/JPL-Caltech",
+        "license": "NASA media usage guidelines",
+        "fallback_url": "https://images.nasa.gov/details/JPL-20220310-CLIPPRf-0001-Europa%20Clipper%20Mission%20Animations",
+        "aspect_ratio": "16:9",
+        "media_nature": "rendering",
+        "discovered_via": "nasa_images_api",
+        "checked_at": "2026-12-21"
+      },
+      {
+        "id": "vid-local-perseverance",
+        "title": "How Perseverance Drives on Mars (excerpt)",
+        "url": "https://images.nasa.gov/details/JPL-20220405-M2020f-0001-How%20Perseverance%20Drives%20on%20Mars-1080cc",
+        "platform": "NASA Image and Video Library",
+        "creator": "NASA/JPL-Caltech",
+        "duration": "0:40",
+        "duration_seconds": 40,
+        "context": "Excerpt (about 0:04-0:44 of the source) from the NASA JPL video on how the Perseverance rover drives itself across Jezero Crater using AutoNav. Local direct-play file for the 3D page face.",
+        "license_note": "NASA media usage guidelines: NASA content is generally not subject to copyright in the United States; credit NASA/JPL-Caltech",
+        "source_platform": "nasa_esa_direct",
+        "embed_strategy": "direct_mp4",
+        "direct_media_url": "media/video/nasa-perseverance-autonav-drives.mp4",
+        "poster_file": "media/video/nasa-perseverance-autonav-drives-poster.jpg",
+        "attribution": "NASA/JPL-Caltech",
+        "license": "NASA media usage guidelines",
+        "fallback_url": "https://images.nasa.gov/details/JPL-20220405-M2020f-0001-How%20Perseverance%20Drives%20on%20Mars-1080cc",
+        "aspect_ratio": "16:9",
+        "discovered_via": "nasa_images_api",
+        "checked_at": "2026-12-21"
+      },
+      {
+        "id": "vid-example-x-nasa",
+        "title": "NASA 2025 year-in-review video on X (embed example)",
+        "url": "https://x.com/NASA/status/2132163081526493577",
+        "platform": "X",
+        "creator": "NASA",
+        "creator_handle": "@NASA",
+        "duration": "1:12",
+        "duration_seconds": 72,
+        "published": "2026-12-13",
+        "context": "Example of an X video post, included so the loader and lightbox can be tested. Not an editorial pick for Edition 01.",
+        "source_platform": "x",
+        "embed_strategy": "x_embed",
+        "post_url": "https://x.com/NASA/status/2132163081526493577",
+        "embed_id": "2132163081526493577",
+        "poster_url": "https://pbs.twimg.com/media/HZb3BaaXEAEKFXh.png",
+        "attribution": "NASA on X",
+        "fallback_url": "https://x.com/NASA/status/2132163081526493577",
+        "aspect_ratio": "16:9",
+        "verification_badge": "OFFICIAL EMBED",
+        "discovered_via": "x_connector:search_posts_all",
+        "checked_at": "2026-12-21",
+        "poster_file": "media/images/x-nasa-2132163081526493577-poster.png"
+      },
+      {
+        "id": "vid-example-instagram-reel",
+        "title": "Werner Bronkhorst reel on Instagram (embed example)",
+        "url": "https://www.instagram.com/reel/DIl3pfJvcJn/",
+        "platform": "Instagram",
+        "creator": "Werner Bronkhorst",
+        "creator_handle": "@werner_bronkhorst",
+        "duration": "unknown",
+        "context": "Example of an Instagram reel from an artist Doug has liked, included so the loader and lightbox can be tested. Not an editorial pick for Edition 01.",
+        "source_platform": "instagram",
+        "embed_strategy": "instagram_embed",
+        "post_url": "https://www.instagram.com/reel/DIl3pfJvcJn/",
+        "embed_id": "DIl3pfJvcJn",
+        "attribution": "@werner_bronkhorst on Instagram",
+        "fallback_url": "https://www.instagram.com/reel/DIl3pfJvcJn/",
+        "aspect_ratio": "9:16",
+        "verification_badge": "OFFICIAL EMBED",
+        "discovered_via": "taste_profile:instagram_saves",
+        "checked_at": "2026-12-21"
+      }
+    ]
+  },
+  "bias_analyses": [
+    {
+      "id": "bias-hb176",
+      "story_id": "ohio-hb176",
+      "topic": "Ohio HB 176: regulating data centers, or locking in their tax breaks?",
+      "established_facts": [
+        "Senate passed HB 176 22–10; House concurred 53–40. The official record dates both Dec. 16; reports say just before 4 a.m. Dec. 17.",
+        "New data centers get a 50% sales tax exemption; county abatements capped at 50%. Existing deals unchanged.",
+        "Awaiting Gov. DeWine; no action found as of Sunday night."
+      ],
+      "disputed_claims": [
+        "Whether the guaranteed 50% exemption is a meaningful cut or a permanent entitlement. Policy Matters Ohio says qualifying applications would be approved automatically.",
+        "Whether the ratepayer and community protections go far enough."
+      ],
+      "framings": [
+        {
+          "side": "Majority Republicans",
+          "outlet": "Ohio House GOP Newsroom",
+          "emphasis": "A “comprehensive, historic” package of accountability, property tax relief and ratepayer protection.",
+          "url": "https://ohiohouse.gov/news/republican/house-republicans-pass-bill-to-regulate-data-centers-149922",
+          "source_id": "S20"
+        },
+        {
+          "side": "Sponsor side",
+          "outlet": "Rep. David Thomas (X)",
+          "emphasis": "A “major step”: full property tax, funded relief, water and NDA rules.",
+          "url": "https://x.com/DavidThomasOH/status/2133602920214012036"
+        },
+        {
+          "side": "Critics / Democrats",
+          "outlet": "Policy Matters Ohio",
+          "emphasis": "“Mostly more of the same — or worse”: a permanent break passed in the lame duck’s final hours. Urges a veto.",
+          "omission": "Less weight on the power-cost and NDA rules.",
+          "url": "https://policymattersohio.org/research/new-data-center-omnibus-is-mostly-more-of-the-same-or-worse/",
+          "source_id": "S19"
+        },
+        {
+          "side": "News reporting",
+          "outlet": "Signal Ohio; Statehouse News Bureau",
+          "emphasis": "Tax breaks kept despite backlash; the 2025 break cost $1.6B state + $446M local.",
+          "url": "https://signalohio.org/ohio-data-centers-would-keep-massive-tax-breaks-under-bill-sent-to-gov-mike-dewine-despite-public-backlash/",
+          "source_id": "S18"
+        }
+      ],
+      "conflicts_of_interest": [
+        "Developers gain from the exemption; local governments and schools bear the abatements."
+      ],
+      "nature_of_disagreement": "interpretive",
+      "spectrum_note": "No bias ratings: no documented outlet-bias dataset for these sources. Sides are labelled by stated position."
+    },
+    {
+      "id": "bias-s6088",
+      "story_id": "ai-lead",
+      "topic": "S. 6088 and the AI chip export-control debate",
+      "established_facts": [
+        "Congress.gov: S. 6088, sponsored by Sen. Tom Cotton (R-AR), passed the Senate unamended by unanimous consent on Dec. 20.",
+        "It packages the AI OVERWATCH, Chip Security, MATCH and Remote Access Security acts (SiliconANGLE).",
+        "Lutnick told Senate Banking on Dec. 17: “Smuggling happens, OK. It happens.”"
+      ],
+      "disputed_claims": [
+        "How much advanced U.S. silicon reached China via diversion, and whether tighter rules curb it or push buyers to Chinese alternatives.",
+        "AI safety: whether frontier risk is urgent (Nanda) or overstated (Eisman’s “manufactured crisis”)."
+      ],
+      "framings": [
+        {
+          "side": "Congressional hawks, bipartisan",
+          "outlet": "Sen. Andy Kim (X); SiliconANGLE",
+          "emphasis": "Enforcement failure: smuggling allegations justify statutory controls. Kim urged Lutnick to resign.",
+          "url": "https://x.com/SenatorAndyKim/status/2134667825725702463"
+        },
+        {
+          "side": "Administration",
+          "outlet": "Lutnick testimony, as reported",
+          "emphasis": "Smuggling happens, but enforcement continues. Markets read the testimony as uneventful.",
+          "omission": "The administration’s full licensing case is not in the sources reviewed."
+        },
+        {
+          "side": "Industry & markets",
+          "outlet": "Micron outlook (Reuters); MarketWatch",
+          "emphasis": "Export rules are a demand risk, Micron warned; chip stocks still rose, with Nvidia up 2.5%."
+        },
+        {
+          "side": "AI risk debate",
+          "outlet": "Washington Post (Nanda); Eisman on CNBC",
+          "emphasis": "Nanda warns current safety checks will fail; Eisman calls doom warnings manufactured."
+        }
+      ],
+      "conflicts_of_interest": [
+        "Chipmakers’ revenue depends on China sales; hawks and industry weigh security against competitiveness."
+      ],
+      "nature_of_disagreement": "mixed",
+      "spectrum_note": "Unanimous consent means no senator objected, not that all supported it. No bias ratings assigned."
+    }
+  ],
+  "reading_list": {
+    "budget_minutes": 30,
+    "total_minutes": 31,
+    "items": [
+      {
+        "kind": "article",
+        "title": "OpenAI claims to have solved another prestigious Millennium Prize problem in mathematics",
+        "outlet": "The Verge · Robert Hart · Dec 20",
+        "url": "https://www.theverge.com/ai-artificial-intelligence/1059950/openai-solves-another-millennium-prize-mathematics-problem",
+        "minutes": 4
+      },
+      {
+        "kind": "article",
+        "title": "Senate passes AI chip export control package after hearings on Nvidia chip smuggling",
+        "outlet": "SiliconANGLE · Duncan Riley · Dec 20",
+        "url": "https://siliconangle.com/2026/12/20/senate-passes-ai-chip-export-control-package-after-hearings-on-nvidia-chip-smuggling/",
+        "minutes": 4
+      },
+      {
+        "kind": "article",
+        "title": "Putin’s history of breaking ceasefires means Ukrainians doubt Trump’s Christmas truce will hold",
+        "outlet": "The Independent · James C. Reynolds · Dec 20",
+        "url": "https://www.independent.co.uk/news/world/europe/ceasefire-ukraine-russia-christmas-b3102938.html",
+        "minutes": 4
+      },
+      {
+        "kind": "article",
+        "title": "Ohio data centers would keep massive tax breaks under bill sent to Gov. Mike DeWine, despite public backlash",
+        "outlet": "Signal Ohio · Jake Zuckerman · Dec 17",
+        "url": "https://signalohio.org/ohio-data-centers-would-keep-massive-tax-breaks-under-bill-sent-to-gov-mike-dewine-despite-public-backlash/",
+        "minutes": 8
+      },
+      {
+        "kind": "x_post",
+        "title": "@willdepue: singularity-index.org, “the singularity, live in charts”",
+        "url": "https://x.com/willdepue/status/2134647683453231145",
+        "minutes": 2
+      },
+      {
+        "kind": "x_post",
+        "title": "@DarinFeinstein: Eisman on CNBC, AI doom warnings a “manufactured crisis”",
+        "url": "https://x.com/DarinFeinstein/status/2133955482524295265",
+        "minutes": 6
+      },
+      {
+        "kind": "x_post",
+        "title": "@Pontifex: Pope Leo XIV welcomes the holiday pauses",
+        "url": "https://x.com/Pontifex/status/2134627377158189182",
+        "minutes": 1
+      },
+      {
+        "kind": "x_post",
+        "title": "@RachelCoyleOhio: the opposition view on HB 176",
+        "url": "https://x.com/RachelCoyleOhio/status/2133564096595345850",
+        "minutes": 1
+      },
+      {
+        "kind": "x_post",
+        "title": "@DavidThomasOH: the sponsor-side case for HB 176",
+        "url": "https://x.com/DavidThomasOH/status/2133602920214012036",
+        "minutes": 1
+      }
+    ]
+  },
+  "long_form_diet": {
+    "items": [
+      {
+        "title": "Mr. Amodei, tear down this wall",
+        "channel": "Dwarkesh Patel",
+        "url": "https://www.youtube.com/watch?v=f-D4266zN_U",
+        "duration": "24:41",
+        "minutes": 25,
+        "published": "Dec 2",
+        "why": "On the gap between the models AI labs use internally and what the public gets."
+      },
+      {
+        "title": "How Can America Compete, Deter, and Lead in 2027 | State Of Play",
+        "channel": "Center for Strategic & International Studies",
+        "url": "https://www.youtube.com/watch?v=THDnM8w1aIY",
+        "duration": "40:59",
+        "minutes": 41,
+        "published": "Dec 18",
+        "why": "Gen. Joseph Dunford Jr. and Victor Cha on 2027 priorities and the wars in Ukraine and Iran."
+      },
+      {
+        "title": "Lutnick Testifies, Market Rallies, RSI Potential, Buffett’s Leaked Will",
+        "channel": "All-In Podcast",
+        "url": "https://www.youtube.com/watch?v=5MY_uE3aTmk",
+        "duration": "1:17:42",
+        "minutes": 78,
+        "published": "Dec 18",
+        "why": "Lutnick’s Senate hearing on Nvidia chips and China, the market rally, and recursive self-improvement."
+      }
+    ],
+    "doses": [
+      {
+        "name": "Quick",
+        "minutes": 41,
+        "picks": "CSIS State of Play"
+      },
+      {
+        "name": "Standard",
+        "minutes": 66,
+        "picks": "Dwarkesh Patel + CSIS State of Play"
+      },
+      {
+        "name": "Full",
+        "minutes": 119,
+        "picks": "CSIS State of Play + All-In Podcast"
+      }
+    ]
+  },
+  "book_tracker": {
+    "title": "Elon Musk",
+    "current_page": null,
+    "status": "Edition No. 1 · tracking begins",
+    "recap": null,
+    "note": "Send your current page in chat; the recap starts in Edition No. 2."
+  },
+  "source_citations": [
+    {
+      "id": "S1",
+      "tier": 1,
+      "source_type": "legislation",
+      "title": "S.6088 — Export Controls Modernization Act of 2026",
+      "publisher": "Congress.gov",
+      "url": "https://www.congress.gov/bill/119th-congress/senate-bill/6088"
+    },
+    {
+      "id": "S2",
+      "tier": 1,
+      "source_type": "legislation",
+      "title": "S. 6088 engrossed text (PDF)",
+      "publisher": "Congress.gov",
+      "url": "https://www.congress.gov/119/bills/s6088/BILLS-119s6088es.pdf"
+    },
+    {
+      "id": "S3",
+      "tier": 3,
+      "source_type": "news",
+      "title": "OpenAI claims to have solved another Millennium Prize problem",
+      "publisher": "The Verge",
+      "author": "Robert Hart",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1059950/openai-solves-another-millennium-prize-mathematics-problem"
+    },
+    {
+      "id": "S4",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Senate passes AI chip export control package",
+      "publisher": "SiliconANGLE",
+      "author": "Duncan Riley",
+      "url": "https://siliconangle.com/2026/12/20/senate-passes-ai-chip-export-control-package-after-hearings-on-nvidia-chip-smuggling/"
+    },
+    {
+      "id": "S5",
+      "tier": 1,
+      "source_type": "official_statement",
+      "title": "Sen. Andy Kim on Lutnick and the House vote",
+      "publisher": "X",
+      "url": "https://x.com/SenatorAndyKim/status/2134667825725702463"
+    },
+    {
+      "id": "S6",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Google researcher Neel Nanda quits to warn about AI danger",
+      "publisher": "The Washington Post",
+      "url": "https://www.washingtonpost.com/technology/2026/12/20/google-researcher-neel-nanda-quit-warn-world-about-danger-ai/"
+    },
+    {
+      "id": "S7",
+      "tier": 3,
+      "source_type": "x_post",
+      "title": "Eisman on AI doom warnings",
+      "publisher": "X · @burrytracker",
+      "url": "https://x.com/burrytracker/status/2134023993430880705"
+    },
+    {
+      "id": "S8",
+      "tier": 3,
+      "source_type": "video",
+      "title": "Eisman CNBC clip",
+      "publisher": "X · @DarinFeinstein",
+      "url": "https://x.com/DarinFeinstein/status/2133955482524295265"
+    },
+    {
+      "id": "S9",
+      "tier": 3,
+      "source_type": "x_post",
+      "title": "Singularity Index launch",
+      "publisher": "X · @willdepue",
+      "url": "https://x.com/willdepue/status/2134647683453231145"
+    },
+    {
+      "id": "S10",
+      "tier": 3,
+      "source_type": "x_post",
+      "title": "GPT-6.3 Astra vs Opus 5.5",
+      "publisher": "X · @N1njaCodex",
+      "url": "https://x.com/N1njaCodex/status/2134773050856137119"
+    },
+    {
+      "id": "S11",
+      "tier": 3,
+      "source_type": "x_post",
+      "title": "Citadel bullish on AI",
+      "publisher": "X · @Kalshi",
+      "url": "https://x.com/Kalshi/status/2134720991523721693"
+    },
+    {
+      "id": "S12",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Russian attacks on Zaporizhzhia kill 4; Ukraine attacks Crimea bridge again",
+      "publisher": "Al Jazeera",
+      "url": "https://www.aljazeera.com/news/2026/12/20/russian-attacks-on-zaporizhzhia-kill-4-ukraine-attacks-crimea-bridge-again"
+    },
+    {
+      "id": "S13",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Ukrainians doubt Christmas truce will hold",
+      "publisher": "The Independent",
+      "url": "https://www.independent.co.uk/news/world/europe/ceasefire-ukraine-russia-christmas-b3102938.html"
+    },
+    {
+      "id": "S14",
+      "tier": 1,
+      "source_type": "official_statement",
+      "title": "Pope Leo XIV welcomes cessation of hostilities",
+      "publisher": "X · @Pontifex",
+      "url": "https://x.com/Pontifex/status/2134627377158189182"
+    },
+    {
+      "id": "S15",
+      "tier": 1,
+      "source_type": "official_statement",
+      "title": "Zelenskyy: EU accession clusters opened",
+      "publisher": "X · @ZelenskyyUa",
+      "url": "https://x.com/ZelenskyyUa/status/2134231201049198663"
+    },
+    {
+      "id": "S16",
+      "tier": 1,
+      "source_type": "legislation",
+      "title": "House Bill 176 status, 136th General Assembly",
+      "publisher": "Ohio House of Representatives",
+      "url": "https://www.ohiohouse.gov/legislation/136/hb176/status"
+    },
+    {
+      "id": "S17",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Ohio bill that regulates data centers locks in tax breaks, off to DeWine",
+      "publisher": "Statehouse News Bureau",
+      "url": "https://www.statenews.org/government-politics/2026-12-17/ohio-bill-that-regulates-data-centers-locks-in-tax-breaks-off-to-dewine"
+    },
+    {
+      "id": "S18",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Ohio data centers would keep massive tax breaks",
+      "publisher": "Signal Ohio",
+      "author": "Jake Zuckerman",
+      "url": "https://signalohio.org/ohio-data-centers-would-keep-massive-tax-breaks-under-bill-sent-to-gov-mike-dewine-despite-public-backlash/"
+    },
+    {
+      "id": "S19",
+      "tier": 2,
+      "source_type": "analysis",
+      "title": "New data center omnibus is mostly more of the same — or worse",
+      "publisher": "Policy Matters Ohio",
+      "url": "https://policymattersohio.org/research/new-data-center-omnibus-is-mostly-more-of-the-same-or-worse/"
+    },
+    {
+      "id": "S20",
+      "tier": 1,
+      "source_type": "official_statement",
+      "title": "House Republicans pass bill to regulate data centers",
+      "publisher": "Ohio House Republican Newsroom",
+      "url": "https://ohiohouse.gov/news/republican/house-republicans-pass-bill-to-regulate-data-centers-149922"
+    },
+    {
+      "id": "S21",
+      "tier": 3,
+      "source_type": "news",
+      "title": "U.S. stocks extend rally amid improving consumer and AI sentiment",
+      "publisher": "MarketWatch",
+      "author": "Katherine Hamilton",
+      "url": "https://www.marketwatch.com/story/u-s-stocks-extend-rally-amid-improving-consumer-and-ai-sentiment-a0dcc43f",
+      "published": "2026-12-18 4:14 PM ET"
+    },
+    {
+      "id": "S22",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Stock market close on December 18, 2026",
+      "publisher": "Portfolio Terminal (data via Yahoo Finance)",
+      "url": "https://portfolio-terminal.com/markets/stock-market-close/december-18-2026",
+      "note": "Index closes corroborated by MarketWatch and AP"
+    },
+    {
+      "id": "S23",
+      "tier": 3,
+      "source_type": "news",
+      "title": "European shares gain as investors digest ECB rate decision",
+      "publisher": "Reuters",
+      "url": "https://www.reuters.com/markets/europe/european-shares-steady-investors-digest-ecb-decision-novo-nordisk-gains-2026-12-18/",
+      "note": "Read via search excerpt; corroborated by dpa"
+    },
+    {
+      "id": "S24",
+      "tier": 3,
+      "source_type": "news",
+      "title": "Tokyo stocks rise, Nikkei recovers 60,000 level",
+      "publisher": "Kabutan",
+      "url": "https://en.kabutan.com/jp/news/n202612181056"
+    },
+    {
+      "id": "S25",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Asia market wrap 18 December 2026; Hang Seng close",
+      "publisher": "The Edge; MLQ.ai",
+      "url": "https://edgeconsultancykw.com/asia-market-wrap-18-december-2026/"
+    },
+    {
+      "id": "S26",
+      "tier": 1,
+      "source_type": "government",
+      "title": "Daily Treasury Par Yield Curve Rates, December 2026",
+      "publisher": "U.S. Department of the Treasury",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value_month=202612"
+    },
+    {
+      "id": "S27",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "The WSJ Dollar Index rises 0.69% this week to 100.65",
+      "publisher": "Dow Jones Data Talk via Morningstar",
+      "url": "https://www.morningstar.com/news/dow-jones/202612187900/the-wsj-dollar-index-rises-069-this-week-to-10065-data-talk"
+    },
+    {
+      "id": "S28",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Oil settles Dec. 18, 2026 (citing Reuters)",
+      "publisher": "EnergyNow",
+      "url": "https://energynow.com/"
+    },
+    {
+      "id": "S29",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Gold price on December 18, 2026",
+      "publisher": "GoldPrice.com",
+      "url": "https://www.goldprice.com/gold-price-today/2026-12-18"
+    },
+    {
+      "id": "S30",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Gold price on December 18, 2026",
+      "publisher": "MeltValue",
+      "url": "https://meltvalue.com/gold-price-on/2026-12-18"
+    },
+    {
+      "id": "S31",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Bitcoin (BTC-USD) daily closes",
+      "publisher": "Argus (CoinMarketCap data)",
+      "url": "https://www.argusfa.com/en/crypto/btc-usd/",
+      "note": "CoinLore lists $46,439 for Dec. 20"
+    },
+    {
+      "id": "S32",
+      "tier": 1,
+      "source_type": "central_bank",
+      "title": "Federal Reserve issues FOMC statement, Dec. 9, 2026",
+      "publisher": "Board of Governors of the Federal Reserve System",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
+    },
+    {
+      "id": "S33",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Stock market today, December 18, 2026",
+      "publisher": "Ladder Street",
+      "url": "https://ladderstreet.co/",
+      "note": "Prediction-market odds, Micron, witching and NYSE holiday hours"
+    },
+    {
+      "id": "S34",
+      "tier": 3,
+      "source_type": "market_data",
+      "title": "Economic calendar, week 52 of 2026",
+      "publisher": "Helious",
+      "url": "https://helious.io/calendar/2026-w52"
+    },
+    {
+      "id": "S35",
+      "tier": 1,
+      "source_type": "government",
+      "title": "BEA release schedule",
+      "publisher": "U.S. Bureau of Economic Analysis",
+      "url": "https://www.bea.gov/news/schedule"
+    },
+    {
+      "id": "S36",
+      "tier": 1,
+      "source_type": "government",
+      "title": "Evidence Stacks Up: NASA’s Webb Details Some of First Stars to Form",
+      "publisher": "NASA Science",
+      "url": "https://science.nasa.gov/missions/webb/evidence-stacks-up-nasas-webb-details-some-of-first-stars-to-form/",
+      "published": "2026-12-18"
+    },
+    {
+      "id": "S37",
+      "tier": 1,
+      "source_type": "scientific_paper",
+      "title": "Hebe / Population III study (Übler et al.)",
+      "publisher": "Astronomy & Astrophysics Letters",
+      "url": "https://www.aanda.org/10.1051/0004-6361/202659959"
+    },
+    {
+      "id": "S38",
+      "tier": 1,
+      "source_type": "scientific_paper",
+      "title": "Hebe / Population III study (Maiolino et al.)",
+      "publisher": "Monthly Notices of the Royal Astronomical Society",
+      "url": "https://academic.oup.com/mnras/advance-article/doi/10.1093/mnras/stag2336/9186094"
+    },
+    {
+      "id": "S39",
+      "tier": 1,
+      "source_type": "scientific_paper",
+      "title": "Hebe / Population III study (Rusta et al.)",
+      "publisher": "The Astrophysical Journal Letters",
+      "url": "https://iopscience.iop.org/article/10.3847/2041-8213/ae64e1"
+    },
+    {
+      "id": "S40",
+      "tier": 1,
+      "source_type": "imagery",
+      "title": "NASA’s Dragonfly gears up to probe Titan, element by element",
+      "publisher": "NASA Science",
+      "url": "https://science.nasa.gov/directorates/smd/nasas-dragonfly-gears-up-to-probe-titan-element-by-element/",
+      "published": "2026-12-18"
+    },
+    {
+      "id": "S41",
+      "tier": 1,
+      "source_type": "imagery",
+      "title": "Many Shades of Lake Magadi",
+      "publisher": "NASA Earth Observatory",
+      "url": "https://science.nasa.gov/earth/earth-observatory/many-shades-of-lake-magadi/",
+      "published": "2026-12-15"
+    },
+    {
+      "id": "S42",
+      "tier": 1,
+      "source_type": "video",
+      "title": "Explore Aram Chaos on Mars with Mars Express",
+      "publisher": "European Space Agency (YouTube)",
+      "url": "https://www.youtube.com/watch?v=Q4gZugJKY0o"
+    },
+    {
+      "id": "S43",
+      "tier": 1,
+      "source_type": "video",
+      "title": "Hear 20 000 pulsating stars across the Milky Way, as seen by Gaia",
+      "publisher": "European Space Agency (YouTube)",
+      "url": "https://www.youtube.com/watch?v=txHaW48cHg0"
+    },
+    {
+      "id": "S44",
+      "tier": 1,
+      "source_type": "video",
+      "title": "Why Is NASA’s Europa Clipper Coming Back to Earth?",
+      "publisher": "NASA Jet Propulsion Laboratory (YouTube)",
+      "url": "https://www.youtube.com/watch?v=5bTBN7nI62E"
+    }
+  ],
+  "ascii_ornaments": [
+    {
+      "id": "orn-compass",
+      "kind": "emblem",
+      "text": "                N            \n                |            \n            .   |   .        \n             \\  |  /         \n              \\ | /          \n         .     \\|/     .     \n    W ----------+---------- E\n         '     /|\\     '     \n              / | \\          \n             /  |  \\         \n            '   |   '        \n                |            \n                S            \n",
+      "placement": "colophon",
+      "alt": "Compass rose"
+    },
+    {
+      "id": "orn-anchor",
+      "kind": "emblem",
+      "text": "        .---.   \n       (  o  )  \n        '---'   \n          |     \n      \\   |   / \n       \\  |  /  \n        \\ | /   \n     .   \\|/   .\n      \\   |   / \n       '. | .'  \n         '---'  \n",
+      "placement": "back_cover",
+      "alt": "Anchor"
+    },
+    {
+      "id": "orn-divider",
+      "kind": "divider",
+      "text": ".........................  +  ......................... \n",
+      "placement": "section_divider",
+      "alt": "Section divider"
+    }
+  ]
+}

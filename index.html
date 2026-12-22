@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Magazine prototype — page flip</title>
+  <link rel="icon" href="data:," />
+  <!-- The McLaughlin Times theme (from handoff/): local fonts and tokens, then the app styles,
+       then the bridge that maps the edition's tokens onto the app's variables, then page layouts. -->
+  <link rel="stylesheet" href="handoff/design/fonts.css" />
+  <link rel="stylesheet" href="handoff/design/tokens.css" />
+  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="handoff/design/flipbook-theme-bridge.css" />
+  <link rel="stylesheet" href="edition.css?v=6" />
+  <link rel="stylesheet" href="screen.css?v=1" />
+  <link rel="stylesheet" href="desk.css?v=6" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="book" id="book" aria-roledescription="magazine" tabindex="0">
+      <div class="table-shadow" id="tableShadow"></div>
+      <!-- live pages are injected by app.js -->
+    </div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+  </main>
+
+  <nav class="controls" aria-label="Magazine navigation">
+    <button id="btnFirst" title="Front cover (Home)" aria-label="Front cover">&#x21E4;</button>
+    <button id="btnPrev" title="Previous (←)" aria-label="Previous page">&#x2039;</button>
+    <span class="indicator" id="indicator" aria-live="polite">Front cover</span>
+    <span class="hud" id="hud" role="status" aria-live="polite" hidden></span>
+    <button id="btnTheme" class="voice-btn" title="Night Watch theme" aria-pressed="false">Night</button>
+    <button id="btnNext" title="Next (→)" aria-label="Next page">&#x203A;</button>
+    <button id="btnLast" title="Back cover (End)" aria-label="Back cover">&#x21E5;</button>
+  </nav>
+  <p class="hint" id="hint">← → turn pages · ↓ next video · ↑ previous video · Esc close · click a video to bring it up</p>
+
+  <script src="content.js"></script>
+  <script src="edition.js?v=8"></script><!-- builds the pages from the edition, then starts app.js -->
+  <script src="desk-objects.js?v=1"></script><!-- floppy disks, the acrylic holder, tape labels -->
+  <script src="screen.js?v=2"></script><!-- the Mac's screen: players, posts, article cards -->
+  <script src="desk.js?v=6"></script><!-- the desk: one scene for the magazine, disks and Mac -->
+</body>
+</html>

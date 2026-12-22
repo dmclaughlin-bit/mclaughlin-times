@@ -1,0 +1,474 @@
+/* ==========================================================================
+   The McLaughlin Times — Design Tokens v1
+   "Archival Maritime Broadsheet × Arena Modernism × Sculptural Mineral Restraint"
+   Drop-in stylesheet. Load fonts first (Google Fonts or self-hosted):
+   Newsreader (opsz, wght, ital), Inter, IBM Plex Mono,
+   Instrument Serif, and UnifrakturMaguntia (masthead only).
+   Theme: default light. Add data-theme="night" on <html> for Night Watch,
+   or rely on prefers-color-scheme when data-theme="auto".
+   ========================================================================== */
+
+:root {
+  /* Color — light (archival paper) */
+  --mt-paper: #F5F2EB;
+  --mt-linen: #EDE8DF;
+  --mt-ink: #121210;
+  --mt-graphite: #4A4B47;
+  --mt-maritime: #1E3A4C;
+  --mt-vermilion: #A6261E;
+  --mt-rule: #CFCBC2;
+  --mt-rule-strong: #121210;
+  --mt-plate-mat: #EDE8DF;
+  --mt-focus: #1E3A4C;
+
+  /* Families */
+  --mt-font-masthead-blackletter: "UnifrakturMaguntia", "Old English Text MT", serif;
+  --mt-font-masthead-serif: "Instrument Serif", "Playfair Display", Georgia, serif;
+  --mt-font-editorial: "Newsreader", "Newsreader 16pt", Georgia, "Times New Roman", serif;
+  --mt-font-ui: "Inter", "Inter Tight", system-ui, -apple-system, sans-serif;
+  --mt-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Type scale */
+  --mt-masthead-size: clamp(3.25rem, 7vw, 6.5rem);
+  --mt-headline-xl: clamp(2.25rem, 4vw, 3.75rem);
+  --mt-headline-l: clamp(1.75rem, 2.6vw, 2.5rem);
+  --mt-headline-m: 1.5rem;
+  --mt-deck: 1.1875rem;
+  --mt-body: 1.0625rem;
+  --mt-caption: 0.8125rem;
+  --mt-kicker: 0.6875rem;
+  --mt-telemetry: 0.75rem;
+  --mt-measure: 62ch;
+
+  /* Space (4px baseline) */
+  --mt-space-1: 0.25rem;
+  --mt-space-2: 0.5rem;
+  --mt-space-3: 0.75rem;
+  --mt-space-4: 1rem;
+  --mt-space-5: 1.5rem;
+  --mt-space-6: 2rem;
+  --mt-space-7: 3rem;
+  --mt-space-8: 4.5rem;
+
+  /* Grid */
+  --mt-columns: 12;
+  --mt-gutter: 1.5rem;
+  --mt-margin: clamp(1rem, 4vw, 3.5rem);
+  --mt-max-width: 1440px;
+
+  /* Rules, corners */
+  --mt-hairline: 0.5px;
+  --mt-rule-medium: 1px;
+  --mt-rule-heavy: 2px;
+  --mt-radius: 0;
+  --mt-radius-max: 2px;
+
+  /* Motion */
+  --mt-turn-duration: 620ms;
+  --mt-turn-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --mt-ui-duration: 160ms;
+  --mt-ui-ease: cubic-bezier(0.2, 0, 0, 1);
+  --mt-spine-shadow: linear-gradient(to right, rgba(18, 18, 16, 0.10), rgba(18, 18, 16, 0) 6%);
+
+  color-scheme: light;
+}
+
+/* Night Watch */
+:root[data-theme="night"] {
+  --mt-paper: #0F1215;
+  --mt-linen: #161B20;
+  --mt-ink: #EAE6DD;
+  --mt-graphite: #A6A39B;
+  --mt-maritime: #8FB3C7;
+  --mt-vermilion: #E2685C;
+  --mt-rule: #262C33;
+  --mt-rule-strong: #EAE6DD;
+  --mt-plate-mat: #161B20;
+  --mt-focus: #8FB3C7;
+  --mt-spine-shadow: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 6%);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --mt-paper: #0F1215;
+    --mt-linen: #161B20;
+    --mt-ink: #EAE6DD;
+    --mt-graphite: #A6A39B;
+    --mt-maritime: #8FB3C7;
+    --mt-vermilion: #E2685C;
+    --mt-rule: #262C33;
+    --mt-rule-strong: #EAE6DD;
+    --mt-plate-mat: #161B20;
+    --mt-focus: #8FB3C7;
+    --mt-spine-shadow: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 6%);
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Base ---------- */
+.mt-paper {
+  background: var(--mt-paper);
+  color: var(--mt-ink);
+  font-family: var(--mt-font-editorial);
+  font-optical-sizing: auto;
+  font-size: var(--mt-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mt-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mt-columns), minmax(0, 1fr));
+  column-gap: var(--mt-gutter);
+  max-width: var(--mt-max-width);
+  margin-inline: auto;
+  padding-inline: var(--mt-margin);
+}
+
+/* ---------- Masthead & dateline ---------- */
+.mt-masthead {
+  font-family: var(--mt-font-masthead-blackletter);
+  font-weight: 400;
+  font-size: var(--mt-masthead-size);
+  line-height: 0.95;
+  text-align: center;
+  color: var(--mt-ink);
+}
+.mt-masthead--serif,
+.mt-masthead--compact {
+  font-family: var(--mt-font-masthead-serif);
+  letter-spacing: -0.01em;
+}
+
+.mt-dateline-rule {
+  border: 0;
+  border-top: var(--mt-rule-heavy) solid var(--mt-rule-strong);
+  border-bottom: var(--mt-hairline) solid var(--mt-rule-strong);
+  height: 0;
+  padding-top: 2px;
+  margin: var(--mt-space-2) 0;
+}
+.mt-hairline { border: 0; border-top: var(--mt-hairline) solid var(--mt-rule); }
+
+/* ---------- Editorial type ---------- */
+.mt-headline-xl,
+.mt-headline-l,
+.mt-headline-m {
+  font-family: var(--mt-font-editorial);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.mt-headline-xl { font-size: var(--mt-headline-xl); line-height: 1.02; letter-spacing: -0.015em; }
+.mt-headline-l  { font-size: var(--mt-headline-l);  line-height: 1.08; letter-spacing: -0.01em; }
+.mt-headline-m  { font-size: var(--mt-headline-m);  line-height: 1.15; }
+
+.mt-deck {
+  font-family: var(--mt-font-editorial);
+  font-style: italic;
+  font-size: var(--mt-deck);
+  line-height: 1.35;
+  color: var(--mt-graphite);
+}
+
+.mt-body { max-width: var(--mt-measure); hyphens: auto; }
+.mt-body p + p { margin-top: 0; text-indent: 1.25em; }
+
+/* Drop cap: three lines deep, Newsreader medium */
+.mt-dropcap::first-letter {
+  font-family: var(--mt-font-editorial);
+  font-weight: 500;
+  float: left;
+  font-size: 3.6em;
+  line-height: 0.82;
+  padding: 0.04em 0.08em 0 0;
+  color: var(--mt-ink);
+}
+
+/* ---------- Arena-style UI labels ---------- */
+.mt-kicker {
+  font-family: var(--mt-font-ui);
+  font-size: var(--mt-kicker);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mt-maritime);
+}
+.mt-index {
+  font-family: var(--mt-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--mt-maritime);
+}
+.mt-index::before { content: attr(data-index); } /* <span class="mt-index" data-index="01"></span> */
+
+/* ---------- Telemetry ---------- */
+.mt-telemetry,
+.mt-coordinates,
+.mt-market {
+  font-family: var(--mt-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  font-size: var(--mt-telemetry);
+  letter-spacing: 0.02em;
+  color: var(--mt-graphite);
+}
+.mt-coordinates { color: var(--mt-maritime); text-transform: uppercase; }
+
+/* Signal vermilion — restricted uses only */
+.mt-wire-index,
+.mt-badge-tier1,
+.mt-delta--critical {
+  color: var(--mt-vermilion);
+  font-family: var(--mt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mt-badge-tier1 {
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: var(--mt-hairline) solid var(--mt-vermilion);
+  padding: 0.1em 0.4em;
+  border-radius: var(--mt-radius);
+}
+
+/* ---------- Editorial plate (photo or video) ---------- */
+.mt-plate {
+  margin: 0;
+  background: var(--mt-plate-mat);
+  border: var(--mt-hairline) solid var(--mt-rule);
+  border-radius: var(--mt-radius);
+  padding: var(--mt-space-2);
+  box-shadow: none;
+}
+.mt-plate__media {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--mt-radius);
+  background: var(--mt-linen);
+}
+.mt-plate__footer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--mt-space-3);
+  align-items: baseline;
+  margin-top: var(--mt-space-2);
+  padding-top: var(--mt-space-2);
+  border-top: var(--mt-hairline) solid var(--mt-rule);
+  font-family: var(--mt-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--mt-graphite);
+}
+.mt-plate__caption {
+  font-family: var(--mt-font-editorial);
+  font-size: var(--mt-caption);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--mt-ink);
+}
+.mt-plate__badge {
+  font-family: var(--mt-font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: var(--mt-hairline) solid currentColor;
+  padding: 0.1em 0.4em;
+  white-space: nowrap;
+}
+.mt-plate__badge--real { color: var(--mt-maritime); }
+.mt-plate__badge--rendering { color: var(--mt-graphite); border-style: dashed; }
+
+/* Embeds from X / Instagram sit inside the plate; the platform draws its own card.
+   Constrain width; never clip the platform chrome. */
+.mt-plate--embed .mt-plate__embed { display: flex; justify-content: center; }
+.mt-plate--embed .mt-plate__embed > * { width: 100%; max-width: 550px; }
+.mt-plate--portrait .mt-plate__embed > * { max-width: 400px; }
+
+/* Poster-and-link fallback when an embed fails or is blocked */
+.mt-plate__fallback {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--mt-linen);
+  border: var(--mt-hairline) solid var(--mt-rule);
+}
+.mt-plate__fallback img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---------- Page turn (flipbook) ---------- */
+.mt-page { position: relative; background: var(--mt-paper); }
+.mt-page__spine {
+  position: absolute; inset: 0 auto 0 0; width: 6%;
+  background: var(--mt-spine-shadow);
+  pointer-events: none;
+}
+.mt-page--turning {
+  transition: transform var(--mt-turn-duration) var(--mt-turn-ease);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* Links & focus */
+.mt-paper a { color: var(--mt-maritime); text-decoration-thickness: var(--mt-hairline); text-underline-offset: 0.15em; }
+:where(a, button, [tabindex]):focus-visible { outline: 2px solid var(--mt-focus); outline-offset: 2px; }
+
+/* Hard ban helpers: no rounded cards, shadows or gradients on content surfaces */
+.mt-flat { border-radius: var(--mt-radius); box-shadow: none; background-image: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-page--turning { transition: none; transform: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+@media print {
+  :root { --mt-paper: #F5F2EB; color-scheme: light; }
+  .mt-page__spine { display: none; }
+}
+
+/* ==========================================================================
+   v1.1 additions: ASCII art layer, archvform-style archive plates,
+   Designeer-inspired catalogue controls
+   ========================================================================== */
+
+:root { --mt-ascii-ink: #3A3B37; --mt-ascii-weight: 300; --mt-ascii-cell: 0.6; }
+:root[data-theme="night"] { --mt-ascii-ink: #EAE6DD; --mt-ascii-weight: 400; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] { --mt-ascii-ink: #EAE6DD; --mt-ascii-weight: 400; }
+}
+
+/* ASCII art. Put the text inside <pre class="mt-ascii">.
+   --mt-ascii-cols is the widest line of the art (set per piece). */
+.mt-ascii-fit { container-type: inline-size; overflow-x: auto; }
+.mt-ascii {
+  margin: 0;
+  font-family: var(--mt-font-mono);
+  font-weight: var(--mt-ascii-weight);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  tab-size: 0;
+  color: var(--mt-ascii-ink);
+  text-align: left;
+  display: inline-block;
+}
+/* Scale the art to its container: container width / (cols x 0.6em cell). */
+.mt-ascii-fit > .mt-ascii {
+  font-size: clamp(6px, calc(100cqw / (var(--mt-ascii-cols, 72) * var(--mt-ascii-cell))), 14px);
+}
+.mt-ascii--center { display: block; width: max-content; margin-inline: auto; }
+.mt-ascii--emblem { color: var(--mt-maritime); }
+.mt-ascii--divider { display: block; text-align: center; color: var(--mt-graphite); font-size: 0.75rem; }
+
+/* Photo / ASCII toggle on a plate: two buttons, square, hairline. */
+.mt-plate__toggle { display: inline-flex; border: var(--mt-hairline) solid var(--mt-rule); }
+.mt-plate__toggle button {
+  font-family: var(--mt-font-ui);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mt-graphite);
+  cursor: pointer;
+}
+.mt-plate__toggle button[aria-pressed="true"] { background: var(--mt-ink); color: var(--mt-paper); }
+
+/* Archive plate (after @archvform): stacked photo pair, 4:5, centred bold
+   uppercase title sitting on the seam. */
+.mt-archive-plate {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: var(--mt-hairline) solid var(--mt-rule);
+  border-radius: 0;
+  background: var(--mt-linen);
+}
+.mt-archive-plate--single { display: block; }
+.mt-archive-plate--pair { display: grid; grid-template-rows: 1fr 1fr; gap: 0; }
+.mt-archive-plate img,
+.mt-archive-plate video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt-archive-plate__title {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  text-align: center;
+  font-family: var(--mt-font-ui);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  font-size: clamp(1.125rem, 5.5cqw, 2.5rem);
+  color: #FFFFFF;
+  text-wrap: balance;
+}
+/* Only when the photo behind the title is too light: a flat band, never a gradient. */
+.mt-archive-plate__title--banded { background: rgba(0, 0, 0, 0.32); padding: 0.2em 0.4em; }
+
+/* Catalogue controls (after designeer.xyz): chip filters, search, contact-sheet grid. */
+.mt-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }
+.mt-chip {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: var(--mt-hairline) solid var(--mt-rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--mt-ink);
+  font-family: var(--mt-font-ui);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.mt-chip[aria-pressed="true"],
+.mt-chip[aria-selected="true"] { background: var(--mt-ink); color: var(--mt-paper); border-color: var(--mt-ink); }
+.mt-search {
+  font-family: var(--mt-font-mono);
+  font-size: 0.8125rem;
+  color: var(--mt-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: var(--mt-hairline) solid var(--mt-rule-strong);
+  border-radius: 0;
+  padding: 0.25rem 0;
+}
+.mt-contact-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1px;
+  background: var(--mt-rule);
+  border: var(--mt-hairline) solid var(--mt-rule);
+}
+.mt-contact-sheet > * { background: var(--mt-paper); margin: 0; }
+.mt-save {
+  font-family: var(--mt-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 0;
+  background: transparent;
+  color: var(--mt-maritime);
+  cursor: pointer;
+}
+.mt-save[aria-pressed="true"]::before { content: "[saved] "; }
+.mt-save[aria-pressed="false"]::before { content: "[save] "; }
+
+@media print {
+  .mt-plate__toggle, .mt-chips, .mt-search { display: none; }
+  .mt-ascii { color: #121210; }
+}
