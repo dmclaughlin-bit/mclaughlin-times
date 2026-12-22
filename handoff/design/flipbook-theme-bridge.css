@@ -1,0 +1,45 @@
+/* Bridge: maps The McLaughlin Times tokens (--mt-*) onto the flipbook's
+   existing :root variables (--paper, --ink, --sans, --accent).
+   Load order: fonts.css, tokens.css, flipbook-theme-bridge.css, then styles.css
+   (or paste this block at the end of styles.css). */
+
+:root {
+  --paper: var(--mt-paper);
+  --ink: var(--mt-ink);
+  --sans: var(--mt-font-ui);
+  --serif: var(--mt-font-editorial);
+  --mono: var(--mt-font-mono);
+  --accent: var(--mt-maritime);      /* structural accent */
+  --signal: var(--mt-vermilion);     /* only wire indices, Tier 1 badges, critical deltas */
+  --muted: var(--mt-graphite);
+  --rule: var(--mt-rule);
+  --linen: var(--mt-linen);
+}
+
+:root[data-theme="night"] {
+  --paper: var(--mt-paper);
+  --ink: var(--mt-ink);
+  --accent: var(--mt-maritime);
+  --signal: var(--mt-vermilion);
+  --muted: var(--mt-graphite);
+  --rule: var(--mt-rule);
+  --linen: var(--mt-linen);
+}
+
+/* cqh scaling: page faces are sized by the flip engine, so express type in cqh.
+   1cqh = 1% of the page face height. Values below assume a page about 1000px tall
+   at full size; adjust the multipliers to match the existing layout. */
+.mt-page-face { container-type: size; background: var(--paper); color: var(--ink); font-family: var(--serif); }
+.mt-page-face .mt-masthead { font-size: 9cqh; }
+.mt-page-face .mt-headline-xl { font-size: 5.2cqh; }
+.mt-page-face .mt-headline-l { font-size: 3.6cqh; }
+.mt-page-face .mt-body { font-size: 1.75cqh; line-height: 1.5; }
+.mt-page-face .mt-kicker { font-size: 1.2cqh; }
+.mt-page-face .mt-telemetry,
+.mt-page-face .mt-plate__footer { font-size: 1.15cqh; }
+
+/* ASCII on the page face: scale by column count so lines never wrap.
+   Set --mt-ascii-cols on the wrapper to the widest line. */
+.mt-page-face .mt-ascii-fit > .mt-ascii {
+  font-size: clamp(4px, calc(100cqw / (var(--mt-ascii-cols, 72) * 0.6)), 2cqh);
+}

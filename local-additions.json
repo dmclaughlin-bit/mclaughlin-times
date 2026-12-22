@@ -1,0 +1,29 @@
+{
+  "_note": "Local additions merged into whatever edition is open (for iterating before Grok supplies them). Videos are appended to human_achievement_and_nature.videos. Delete entries once editions carry their own.",
+  "videos": [
+    {
+      "title": "A two-armed robot assembles one of its own actuators, unaided",
+      "embed_strategy": "youtube_embed",
+      "embed_id": "8hdtW-pnxcs",
+      "aspect_ratio": "9:16",
+      "short_category": "AI · Robotics",
+      "creator": "Techie Sapien",
+      "creator_handle": "@TechieSapien",
+      "platform": "YouTube",
+      "post_url": "https://www.youtube.com/shorts/8hdtW-pnxcs",
+      "checked_at": "2026-12-21"
+    },
+    {
+      "title": "The bronze sculptures of Steve Winterburn",
+      "embed_strategy": "youtube_embed",
+      "embed_id": "svCW_bxtbf0",
+      "aspect_ratio": "9:16",
+      "short_category": "Art · Sculpture",
+      "creator": "Castle Fine Art",
+      "creator_handle": "@castlegalleries",
+      "platform": "YouTube",
+      "post_url": "https://www.youtube.com/shorts/svCW_bxtbf0",
+      "checked_at": "2026-12-21"
+    }
+  ]
+}

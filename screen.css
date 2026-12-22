@@ -1,0 +1,433 @@
+/* screen.css: what shows on the Mac's CRT once an item is loaded (pairs with screen.js).
+   Everything is scoped under .mac-screen. The host is about 1000 x 770 px and is drawn small on
+   screen, so the type is deliberately big. Square corners, no shadows, no gradients except the
+   seek bar's progress fill. */
+
+.mac-screen {
+  --ms-paper: #F5F2EB;
+  --ms-ink: #121210;
+  --ms-maritime: #1E3A4C;
+  --ms-vermilion: #D2462B;
+  --ms-crt: #0d0e0c;
+  --ms-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --ms-sans: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --ms-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ms-rule: rgba(18, 18, 16, 0.9);
+  --ms-embed-zoom: 1.4;
+
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: var(--ms-serif);
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--ms-ink);
+  background: var(--ms-paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.mac-screen *,
+.mac-screen *::before,
+.mac-screen *::after { box-sizing: border-box; }
+.mac-screen[hidden], .mac-screen [hidden] { display: none !important; }
+
+.mac-screen a { color: inherit; }
+.mac-screen button,
+.mac-screen input { font: inherit; color: inherit; margin: 0; }
+.mac-screen :focus { outline: none; }
+.mac-screen :focus-visible { outline: 2px solid var(--ms-maritime); outline-offset: 2px; }
+
+/* ---------- Shared bits ---------- */
+.mac-screen .ms-label {
+  font-family: var(--ms-sans);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.mac-screen .ms-index {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 2px 6px;
+  font-family: var(--ms-mono);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ms-paper);
+  background: var(--ms-vermilion);
+}
+.mac-screen .ms-mono { font-family: var(--ms-mono); letter-spacing: 0; }
+.mac-screen .ms-status {
+  font-family: var(--ms-mono);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  opacity: 0.8;
+}
+.mac-screen .ms-status[data-tone="bad"] { color: var(--ms-vermilion); opacity: 1; }
+.mac-screen .ms-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Primary link-button (article "Read at …", post "Open on …", video "Watch on YouTube"). */
+.mac-screen .ms-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 16px 32px;
+  font-family: var(--ms-sans);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  color: var(--ms-paper);
+  background: var(--ms-maritime);
+  border: 1px solid var(--ms-maritime);
+  border-radius: 0;
+  cursor: pointer;
+}
+.mac-screen .ms-cta:hover { background: var(--ms-ink); border-color: var(--ms-ink); }
+.mac-screen .ms-cta--small { min-height: 48px; padding: 8px 18px; font-size: 18px; }
+.mac-screen .ms-cta--ghost { color: var(--ms-ink); background: transparent; border-color: var(--ms-ink); }
+.mac-screen .ms-cta--ghost:hover { color: var(--ms-paper); background: var(--ms-ink); }
+
+/* ---------- Article source card (paper ground) ---------- */
+.mac-screen.ms-article { overflow-y: auto; scrollbar-width: none; }
+.mac-screen.ms-article::-webkit-scrollbar { display: none; }
+.mac-screen .ms-card {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 100%;
+  padding: 52px 64px 44px;
+}
+.mac-screen .ms-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ms-rule);
+}
+.mac-screen .ms-kicker { color: var(--ms-maritime); display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mac-screen .ms-kicker-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mac-screen .ms-headline {
+  margin: 6px 0 0;
+  font-family: var(--ms-serif);
+  font-size: 54px;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.012em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.mac-screen .ms-byline { font-family: var(--ms-sans); font-size: 20px; font-weight: 500; letter-spacing: 0.04em; }
+.mac-screen .ms-deck {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.mac-screen .ms-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 14px 0;
+  font-family: var(--ms-mono);
+  font-size: 20px;
+  border-top: 1px solid var(--ms-rule);
+  border-bottom: 1px solid var(--ms-rule);
+}
+.mac-screen .ms-actions { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 8px; }
+.mac-screen .ms-note { margin: 0; font-family: var(--ms-sans); font-size: 17px; letter-spacing: 0.02em; opacity: 0.75; }
+.mac-screen .ms-missing {
+  padding: 22px 26px;
+  font-family: var(--ms-sans);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--ms-ink);
+}
+
+/* ---------- X / Instagram posts (paper ground) ---------- */
+.mac-screen .ms-post-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 28px 14px;
+  border-bottom: 1px solid var(--ms-rule);
+}
+.mac-screen .ms-post-head-l { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mac-screen .ms-post-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+.mac-screen .ms-post-scroll::-webkit-scrollbar { display: none; }
+.mac-screen .ms-embed {
+  /* The platforms' embeds are ~550 px wide with ~15 px type; zoom them so they read at CRT scale. */
+  zoom: var(--ms-embed-zoom);
+  display: flex;
+  justify-content: center;
+  padding: 14px 10px 24px;
+  min-height: 40px;
+}
+.mac-screen .ms-embed > * { margin: 0 auto !important; max-width: 100%; }
+.mac-screen .ms-embed .twitter-tweet,
+.mac-screen .ms-embed .instagram-media { font-family: var(--ms-sans); font-size: 15px; }
+.mac-screen .ms-loading {
+  padding: 60px 28px;
+  text-align: center;
+  font-family: var(--ms-mono);
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+.mac-screen .ms-fallback {
+  margin: 34px 44px 40px;
+  padding: 34px 38px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border: 1px solid var(--ms-ink);
+}
+.mac-screen .ms-fallback-handle { font-family: var(--ms-sans); font-size: 22px; font-weight: 600; letter-spacing: 0.03em; color: var(--ms-maritime); }
+.mac-screen .ms-fallback-text {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.mac-screen .ms-fallback-desc { margin: 0; font-size: 24px; opacity: 0.85; }
+.mac-screen .ms-fallback .ms-status { opacity: 1; }
+
+/* ---------- Video / short / film (dark CRT ground) ---------- */
+.mac-screen.ms-video { color: var(--ms-paper); background: var(--ms-crt); }
+.mac-screen.ms-video :focus-visible { outline: 2px solid var(--ms-maritime); outline-offset: 0; border-color: var(--ms-paper); background-color: rgba(245, 242, 235, 0.16); }
+.mac-screen .ms-vhead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 58px;
+  padding: 10px 24px;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.22);
+}
+.mac-screen .ms-vhead-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: var(--ms-serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mac-screen .ms-vhead-by { flex: none; max-width: 36%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.75; font-size: 16px; }
+.mac-screen .ms-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: var(--ms-crt);
+}
+/* Contained frame: 16:9 for long videos, 9:16 (letterboxed, nothing cropped) for Shorts. */
+.mac-screen .ms-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  background: #000;
+}
+.mac-screen.ms-short .ms-frame { aspect-ratio: 9 / 16; width: min(100cqw, calc(100cqh * 9 / 16)); }
+.mac-screen .ms-frame iframe,
+.mac-screen .ms-frame video,
+.mac-screen .ms-frame > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+  object-fit: contain;
+}
+.mac-screen .ms-frame-poster { background-size: contain; background-position: center; background-repeat: no-repeat; }
+.mac-screen .ms-bigplay {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 168px; height: 168px;
+  color: var(--ms-paper);
+  background: var(--ms-ink);
+  border: 1px solid var(--ms-paper);
+  border-radius: 0;
+  cursor: pointer;
+}
+.mac-screen .ms-bigplay svg { width: 64px; height: 64px; }
+.mac-screen .ms-bigplay:hover { background: var(--ms-maritime); }
+.mac-screen .ms-vmsg {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px 64px;
+  background: var(--ms-crt);
+}
+.mac-screen .ms-vmsg h2 { margin: 0; font-size: 46px; font-weight: 600; line-height: 1.1; }
+.mac-screen .ms-vmsg p { margin: 0; font-size: 24px; opacity: 0.85; max-width: 760px; }
+.mac-screen.ms-video .ms-cta { color: var(--ms-ink); background: var(--ms-paper); border-color: var(--ms-paper); }
+.mac-screen.ms-video .ms-cta:hover { color: var(--ms-paper); background: var(--ms-maritime); border-color: var(--ms-paper); }
+.mac-screen .ms-vloading { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--ms-mono); font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; pointer-events: none; }
+
+/* Control bar: below the player, outside the iframe. */
+.mac-screen .ms-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 18px 10px;
+  border-top: 1px solid rgba(245, 242, 235, 0.32);
+  background: var(--ms-crt);
+}
+.mac-screen .ms-bar[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
+.mac-screen .ms-seekrow { display: flex; align-items: center; gap: 16px; min-height: 44px; }
+.mac-screen .ms-time { flex: none; font-family: var(--ms-mono); font-size: 20px; min-width: 4.6ch; text-align: center; font-variant-numeric: tabular-nums; }
+.mac-screen .ms-btnrow { display: flex; align-items: center; gap: 8px; }
+.mac-screen .ms-spacer { flex: 1 1 auto; }
+.mac-screen .ms-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 56px;
+  height: 52px;
+  padding: 0 12px;
+  font-family: var(--ms-sans);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ms-paper);
+  background: transparent;
+  border: 1px solid rgba(245, 242, 235, 0.5);
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mac-screen .ms-btn svg { width: 26px; height: 26px; flex: none; }
+.mac-screen .ms-btn:hover { border-color: var(--ms-paper); background: rgba(245, 242, 235, 0.1); }
+.mac-screen .ms-btn[aria-pressed="true"] { color: var(--ms-ink); background: var(--ms-paper); border-color: var(--ms-paper); }
+.mac-screen .ms-btn--play { min-width: 72px; }
+.mac-screen .ms-btn--rate { min-width: 76px; font-family: var(--ms-mono); letter-spacing: 0; font-size: 20px; }
+
+/* Range inputs (seek and volume). Progress/buffered come from --ms-prog / --ms-buf (0–100%). */
+.mac-screen .ms-range {
+  --ms-prog: 0%;
+  --ms-buf: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.mac-screen .ms-range--vol { flex: none; width: 120px; }
+.mac-screen .ms-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1px solid rgba(245, 242, 235, 0.6);
+  background: linear-gradient(to right,
+    var(--ms-paper) 0, var(--ms-paper) var(--ms-prog),
+    rgba(245, 242, 235, 0.34) var(--ms-prog), rgba(245, 242, 235, 0.34) var(--ms-buf),
+    transparent var(--ms-buf), transparent 100%);
+}
+.mac-screen .ms-range::-moz-range-track {
+  height: 8px;
+  border: 1px solid rgba(245, 242, 235, 0.6);
+  background: linear-gradient(to right,
+    var(--ms-paper) 0, var(--ms-paper) var(--ms-prog),
+    rgba(245, 242, 235, 0.34) var(--ms-prog), rgba(245, 242, 235, 0.34) var(--ms-buf),
+    transparent var(--ms-buf), transparent 100%);
+}
+.mac-screen .ms-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 28px;
+  margin-top: -11px;
+  background: var(--ms-paper);
+  border: 1px solid var(--ms-ink);
+  border-radius: 0;
+}
+.mac-screen .ms-range::-moz-range-thumb {
+  width: 14px;
+  height: 28px;
+  background: var(--ms-paper);
+  border: 1px solid var(--ms-ink);
+  border-radius: 0;
+}
+.mac-screen.ms-video .ms-range:focus-visible { background-color: transparent; outline-offset: 2px; }
+
+.mac-screen.is-expanded .ms-btn--expand { color: var(--ms-ink); background: var(--ms-paper); }
+
+/* Fullscreen: our wrapper (player + controls) fills the screen. */
+.mac-screen:fullscreen { width: 100vw; height: 100vh; }
+.mac-screen:-webkit-full-screen { width: 100vw; height: 100vh; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mac-screen .ms-btn,
+  .mac-screen .ms-cta,
+  .mac-screen .ms-bigplay { transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mac-screen, .mac-screen * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

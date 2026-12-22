@@ -1,0 +1,1574 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mclaughlin-times.local/schema/edition.schema.json",
+  "title": "The McLaughlin Times — Daily Intelligence Edition",
+  "description": "Shared structured editorial model rendered by both Version A (Daily Newspaper PDF, scripts/render_newspaper.py) and Version B (Interactive Digital Flipbook Magazine). Inline *text* marks italics; [label](url) marks an inline link.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "metadata",
+    "weather",
+    "global_intelligence",
+    "business_science_tech",
+    "financial_markets",
+    "intellectual_discovery",
+    "human_achievement_and_nature",
+    "bias_analyses",
+    "reading_list",
+    "long_form_diet",
+    "book_tracker",
+    "source_citations"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "publication",
+        "edition_number",
+        "edition_date",
+        "dateline",
+        "status"
+      ],
+      "properties": {
+        "publication": {
+          "type": "string"
+        },
+        "edition_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "edition_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "dateline": {
+          "type": "string"
+        },
+        "prepared_at": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "editorial_review",
+            "published",
+            "corrected"
+          ]
+        },
+        "motto": {
+          "type": "string"
+        },
+        "price_line": {
+          "type": "string"
+        },
+        "volume_line": {
+          "type": "string"
+        },
+        "corrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "editorial_notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "weather": {
+      "type": "object",
+      "required": [
+        "location",
+        "forecast"
+      ],
+      "properties": {
+        "location": {
+          "type": "string"
+        },
+        "observed": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "temp_f": {
+              "type": "number"
+            },
+            "feels_f": {
+              "type": "number"
+            },
+            "humidity_pct": {
+              "type": "number"
+            },
+            "wind_mph": {
+              "type": "number"
+            }
+          }
+        },
+        "forecast": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "day",
+              "summary"
+            ],
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "high_f": {
+                "type": "number"
+              },
+              "low_f": {
+                "type": "number"
+              },
+              "precip_pct": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "global_intelligence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "deck",
+          "body",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kicker": {
+            "type": "string",
+            "description": "Desk label, e.g. AI DESK"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "deck": {
+            "type": "string"
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paragraphs of original editorial prose"
+          },
+          "why_it_matters": {
+            "type": "string"
+          },
+          "uncertainty": {
+            "type": "string"
+          },
+          "claim_status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "reported",
+              "claimed_unverified",
+              "allegation",
+              "forecast",
+              "interpretation",
+              "opinion"
+            ]
+          },
+          "status_note": {
+            "type": "string"
+          },
+          "primary_source": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^S[0-9]+$"
+              }
+            },
+            "required": [
+              "label",
+              "url"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "source_id": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ]
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^S[0-9]+$"
+            },
+            "description": "IDs into source_citations"
+          },
+          "bias_analysis_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "discovery": {
+            "type": "boolean",
+            "description": "True if the item deliberately broadens beyond the reader's known interests"
+          }
+        }
+      }
+    },
+    "business_science_tech": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "deck",
+          "body",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kicker": {
+            "type": "string",
+            "description": "Desk label, e.g. AI DESK"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "deck": {
+            "type": "string"
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paragraphs of original editorial prose"
+          },
+          "why_it_matters": {
+            "type": "string"
+          },
+          "uncertainty": {
+            "type": "string"
+          },
+          "claim_status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "reported",
+              "claimed_unverified",
+              "allegation",
+              "forecast",
+              "interpretation",
+              "opinion"
+            ]
+          },
+          "status_note": {
+            "type": "string"
+          },
+          "primary_source": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^S[0-9]+$"
+              }
+            },
+            "required": [
+              "label",
+              "url"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "source_id": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ]
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^S[0-9]+$"
+            },
+            "description": "IDs into source_citations"
+          },
+          "bias_analysis_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "discovery": {
+            "type": "boolean",
+            "description": "True if the item deliberately broadens beyond the reader's known interests"
+          }
+        }
+      }
+    },
+    "ohio_desk": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "deck",
+          "body",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kicker": {
+            "type": "string",
+            "description": "Desk label, e.g. AI DESK"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "deck": {
+            "type": "string"
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paragraphs of original editorial prose"
+          },
+          "why_it_matters": {
+            "type": "string"
+          },
+          "uncertainty": {
+            "type": "string"
+          },
+          "claim_status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "reported",
+              "claimed_unverified",
+              "allegation",
+              "forecast",
+              "interpretation",
+              "opinion"
+            ]
+          },
+          "status_note": {
+            "type": "string"
+          },
+          "primary_source": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^S[0-9]+$"
+              }
+            },
+            "required": [
+              "label",
+              "url"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "source_id": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ]
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^S[0-9]+$"
+            },
+            "description": "IDs into source_citations"
+          },
+          "bias_analysis_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "discovery": {
+            "type": "boolean",
+            "description": "True if the item deliberately broadens beyond the reader's known interests"
+          }
+        }
+      }
+    },
+    "financial_markets": {
+      "type": "object",
+      "required": [
+        "as_of",
+        "market_status",
+        "headline",
+        "summary",
+        "quotes",
+        "sources"
+      ],
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "description": "Timestamp of the closes used, with zone"
+        },
+        "market_status": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "why_it_moved": {
+          "type": "object",
+          "properties": {
+            "confirmed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "interpretation": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "quotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "symbol",
+              "name",
+              "asset_class",
+              "level_display",
+              "change_display",
+              "as_of",
+              "sources"
+            ],
+            "properties": {
+              "symbol": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "asset_class": {
+                "type": "string",
+                "enum": [
+                  "us_equity",
+                  "intl_equity",
+                  "rates",
+                  "fx",
+                  "commodity",
+                  "crypto",
+                  "volatility"
+                ]
+              },
+              "level": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "level_display": {
+                "type": "string"
+              },
+              "change_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "change_display": {
+                "type": "string"
+              },
+              "week_display": {
+                "type": "string"
+              },
+              "as_of": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "series": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "Recent closes, oldest first, for a sparkline"
+              },
+              "series_label": {
+                "type": "string"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                },
+                "description": "IDs into source_citations"
+              }
+            }
+          }
+        },
+        "omitted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "policy": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                },
+                "description": "IDs into source_citations"
+              }
+            }
+          }
+        },
+        "earnings_and_corporate": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "week_ahead": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "day",
+              "event"
+            ],
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "time_et": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                },
+                "description": "IDs into source_citations"
+              }
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^S[0-9]+$"
+          },
+          "description": "IDs into source_citations"
+        }
+      }
+    },
+    "intellectual_discovery": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "headline",
+              "deck",
+              "body",
+              "sources"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kicker": {
+                "type": "string",
+                "description": "Desk label, e.g. AI DESK"
+              },
+              "headline": {
+                "type": "string"
+              },
+              "deck": {
+                "type": "string"
+              },
+              "body": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Paragraphs of original editorial prose"
+              },
+              "why_it_matters": {
+                "type": "string"
+              },
+              "uncertainty": {
+                "type": "string"
+              },
+              "claim_status": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "reported",
+                  "claimed_unverified",
+                  "allegation",
+                  "forecast",
+                  "interpretation",
+                  "opinion"
+                ]
+              },
+              "status_note": {
+                "type": "string"
+              },
+              "primary_source": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "source_id": {
+                    "type": "string",
+                    "pattern": "^S[0-9]+$"
+                  }
+                },
+                "required": [
+                  "label",
+                  "url"
+                ]
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "source_id": {
+                      "type": "string",
+                      "pattern": "^S[0-9]+$"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ]
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+$"
+                },
+                "description": "IDs into source_citations"
+              },
+              "bias_analysis_id": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "discovery": {
+                "type": "boolean",
+                "description": "True if the item deliberately broadens beyond the reader's known interests"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "discipline": {
+                "type": "string"
+              },
+              "primary_source": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "source_id": {
+                    "type": "string",
+                    "pattern": "^S[0-9]+$"
+                  }
+                },
+                "required": [
+                  "label",
+                  "url"
+                ]
+              },
+              "image_id": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "human_achievement_and_nature": {
+      "type": "object",
+      "required": [
+        "images",
+        "videos"
+      ],
+      "properties": {
+        "intro": {
+          "type": "string"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "category",
+              "file",
+              "title",
+              "caption",
+              "credit",
+              "source_url",
+              "license",
+              "media_nature",
+              "verified_real"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "human_ingenuity",
+                  "natural_world"
+                ]
+              },
+              "file": {
+                "type": "string",
+                "description": "Path relative to project root"
+              },
+              "title": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "credit": {
+                "type": "string"
+              },
+              "source_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "download_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "license": {
+                "type": "string"
+              },
+              "media_nature": {
+                "type": "string",
+                "enum": [
+                  "real_photograph",
+                  "satellite_observation",
+                  "telescope_observation",
+                  "rendering",
+                  "illustration",
+                  "ai_generated",
+                  "composite"
+                ]
+              },
+              "verified_real": {
+                "type": "boolean"
+              },
+              "dimensions": {
+                "type": "string"
+              },
+              "capture_date": {
+                "type": "string"
+              },
+              "focal_point": {
+                "type": "string",
+                "description": "CSS object-position for crops"
+              },
+              "plate_number": {
+                "type": "string",
+                "description": "Editorial plate label, e.g. 'PLATE 01'."
+              },
+              "agency": {
+                "type": "string",
+                "description": "Originating agency or archive, e.g. NASA, ESA, USGS, NOAA, Wikimedia Commons."
+              },
+              "verification_badge": {
+                "type": "string",
+                "enum": [
+                  "REAL PHOTOGRAPH",
+                  "SATELLITE OBSERVATION",
+                  "TELESCOPE OBSERVATION",
+                  "CONCEPTUAL RENDERING",
+                  "ILLUSTRATION"
+                ],
+                "description": "Badge printed in the plate footer. Renderings and illustrations must have verified_real = false."
+              },
+              "license_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "retrieved_at": {
+                "type": "string",
+                "description": "ISO date the file was downloaded."
+              },
+              "ascii": {
+                "type": "object",
+                "description": "Optional ASCII rendering of this image, generated by scripts/ascii_plate.py from the same credited file. Shown as an alternate view (Photo / ASCII toggle) or in print. The source image keeps its own credit and licence. Use mode shape or braille; ramp and dither are legacy and banned for published plates.",
+                "required": [
+                  "text",
+                  "cols",
+                  "mode",
+                  "alt"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "The art, lines separated by \\n. Printable ASCII for shape plates; Braille plates (U+2800-U+28FF) must be displayed from svg_file or png_file, not live text."
+                  },
+                  "cols": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 240
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "shape",
+                      "braille",
+                      "ramp",
+                      "dither",
+                      "dither_inverted",
+                      "hand_drawn"
+                    ]
+                  },
+                  "ramp": {
+                    "type": "string",
+                    "enum": [
+                      "sparse",
+                      "editorial",
+                      "standard"
+                    ]
+                  },
+                  "alt": {
+                    "type": "string",
+                    "description": "Text alternative describing what the ASCII plate shows."
+                  },
+                  "file": {
+                    "type": "string",
+                    "description": "Optional path to the .txt specimen, relative to project root."
+                  },
+                  "generator": {
+                    "type": "string",
+                    "description": "Command used, so the plate can be regenerated."
+                  },
+                  "svg_file": {
+                    "type": "string",
+                    "description": "Optional SVG render, relative to handoff/. Required display file for Braille plates."
+                  },
+                  "png_file": {
+                    "type": "string",
+                    "description": "Optional high-DPI PNG render, relative to handoff/."
+                  },
+                  "look": {
+                    "type": "string",
+                    "enum": [
+                      "light",
+                      "poster",
+                      "night"
+                    ]
+                  }
+                }
+              },
+              "plate_style": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "archive_single",
+                  "archive_pair"
+                ],
+                "description": "standard = framed plate with footer. archive_single / archive_pair = full-bleed archival plate with a centred bold uppercase title (after @archvform)."
+              },
+              "pair_image_id": {
+                "type": "string",
+                "description": "For archive_pair: id of the second image stacked below."
+              },
+              "overlay_title": {
+                "type": "string",
+                "description": "Uppercase title drawn on the archive plate."
+              }
+            }
+          }
+        },
+        "videos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "url",
+              "creator",
+              "duration",
+              "context"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "platform": {
+                "type": "string",
+                "description": "Legacy free-text platform label, e.g. 'YouTube'. Prefer source_platform for rendering."
+              },
+              "creator": {
+                "type": "string"
+              },
+              "duration": {
+                "type": "string"
+              },
+              "duration_seconds": {
+                "type": "integer"
+              },
+              "published": {
+                "type": "string"
+              },
+              "context": {
+                "type": "string"
+              },
+              "embed_allowed": {
+                "type": "boolean"
+              },
+              "poster_image_id": {
+                "type": "string"
+              },
+              "license_note": {
+                "type": "string"
+              },
+              "source_platform": {
+                "type": "string",
+                "enum": [
+                  "x",
+                  "instagram",
+                  "youtube",
+                  "nasa_esa_direct"
+                ]
+              },
+              "embed_strategy": {
+                "type": "string",
+                "enum": [
+                  "direct_mp4",
+                  "youtube_embed",
+                  "x_embed",
+                  "instagram_embed",
+                  "link_only"
+                ]
+              },
+              "post_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "Canonical post URL on the source platform."
+              },
+              "embed_id": {
+                "type": "string",
+                "description": "YouTube video ID, X post ID, or Instagram shortcode."
+              },
+              "poster_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "direct_media_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "direct_mp4 only; publisher-offered file. Never an X or Instagram CDN URL."
+              },
+              "creator_handle": {
+                "type": "string",
+                "description": "@handle on X or Instagram."
+              },
+              "attribution": {
+                "type": "string",
+                "description": "Credit line printed under the plate."
+              },
+              "license": {
+                "type": "string"
+              },
+              "fallback_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "Poster + 'Watch on ...' link target if the embed fails. Defaults to post_url."
+              },
+              "aspect_ratio": {
+                "type": "string",
+                "pattern": "^[0-9]+:[0-9]+$"
+              },
+              "verification_badge": {
+                "type": "string",
+                "enum": [
+                  "PRIMARY CLIP",
+                  "OFFICIAL EMBED",
+                  "ARCHIVAL CLIP"
+                ]
+              },
+              "media_nature": {
+                "type": "string",
+                "enum": [
+                  "real_photograph",
+                  "satellite_observation",
+                  "telescope_observation",
+                  "rendering",
+                  "illustration",
+                  "ai_generated",
+                  "composite"
+                ]
+              },
+              "discovered_via": {
+                "type": "string"
+              },
+              "checked_at": {
+                "type": "string",
+                "description": "When the post/embed was last confirmed live."
+              }
+            },
+            "description": "Curated video. Legacy fields unchanged. Media contract v1 (docs/media-sourcing-architecture.md): source_platform + embed_strategy select the Editorial Video Plate renderer. X and Instagram always use their official embeds; direct_media_url is only for files the publisher offers for reuse (never X/Instagram CDN URLs)."
+          }
+        }
+      }
+    },
+    "bias_analyses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "story_id",
+          "topic",
+          "established_facts",
+          "disputed_claims",
+          "framings",
+          "nature_of_disagreement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "story_id": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "established_facts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "disputed_claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "framings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "side",
+                "emphasis"
+              ],
+              "properties": {
+                "side": {
+                  "type": "string"
+                },
+                "outlet": {
+                  "type": "string"
+                },
+                "emphasis": {
+                  "type": "string"
+                },
+                "omission": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "source_id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "omissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conflicts_of_interest": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nature_of_disagreement": {
+            "type": "string",
+            "enum": [
+              "factual",
+              "ideological",
+              "interpretive",
+              "mixed"
+            ]
+          },
+          "coverage_spectrum": {
+            "type": "object",
+            "description": "Only include when backed by a documented methodology or credible bias dataset",
+            "properties": {
+              "methodology": {
+                "type": "string"
+              },
+              "left": {
+                "type": "integer"
+              },
+              "center": {
+                "type": "integer"
+              },
+              "right": {
+                "type": "integer"
+              }
+            }
+          },
+          "spectrum_note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "reading_list": {
+      "type": "object",
+      "properties": {
+        "budget_minutes": {
+          "type": "integer"
+        },
+        "total_minutes": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "url",
+              "minutes"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "article",
+                  "x_post",
+                  "primary_document",
+                  "video"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "outlet": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "minutes": {
+                "type": "integer"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "long_form_diet": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "url",
+              "duration"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "duration": {
+                "type": "string"
+              },
+              "minutes": {
+                "type": "integer"
+              },
+              "published": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "doses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "minutes": {
+                "type": "integer"
+              },
+              "picks": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "book_tracker": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "current_page": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "recap": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "source_citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "tier",
+          "title",
+          "publisher",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S[0-9]+$"
+          },
+          "tier": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "legislation",
+              "government",
+              "central_bank",
+              "scientific_paper",
+              "official_statement",
+              "market_data",
+              "news",
+              "x_post",
+              "video",
+              "analysis",
+              "imagery"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "published": {
+            "type": "string"
+          },
+          "accessed": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ascii_ornaments": {
+      "type": "array",
+      "description": "Optional hand-drawn ASCII emblems and dividers used by the edition (compass rose, anchor, section divider).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "emblem",
+              "divider",
+              "telemetry"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string",
+            "description": "e.g. colophon, section_divider, weather"
+          },
+          "alt": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
