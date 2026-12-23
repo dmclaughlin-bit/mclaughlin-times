@@ -1,0 +1,17 @@
+{
+ "file": "iliad-butler.json",
+ "work": "The Iliad",
+ "author": "Homer",
+ "translator": "Samuel Butler (1835-1902)",
+ "translationFirstPublished": 1898,
+ "source": "Project Gutenberg eBook #2199",
+ "sourceUrl": "https://www.gutenberg.org/ebooks/2199",
+ "fetchedFrom": "https://www.gutenberg.org/cache/epub/2199/pg2199.txt",
+ "retrieved": "2026-12-22",
+ "transcriptionCredits": "Jim Tinsley; revised by Richard Tonsing (as credited in the source eBook)",
+ "status": "Public domain in the USA (translation published 1898; translator died 1902). Project Gutenberg header, licence and footer removed; the \"Project Gutenberg\" trademark is not used for this derived file, per the PG licence (section 1.C/1.E). Text otherwise unchanged except line unwrapping.",
+ "processing": "Text between the START/END markers; contents list dropped; 24 books split on BOOK headings; first paragraph of each book is Butler's argument; paragraphs unwrapped.",
+ "notFagles": true,
+ "books": 24,
+ "paragraphs": 1113
+}

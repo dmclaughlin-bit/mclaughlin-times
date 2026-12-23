@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Camera editor — mock desk (rendering workstream)</title>
+<link rel="stylesheet" href="../handoff/design/fonts.css" />
+<link rel="stylesheet" href="../desk-editor.css" />
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a09; color: #F5F2EB; font: 12px Inter, sans-serif; overflow: hidden; }
+  #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .panel { position: fixed; left: 16px; top: 16px; width: 320px; padding: 14px 16px; background: rgba(18, 18, 16, 0.9); border: 1px solid rgba(245, 242, 235, 0.18); }
+  .panel h2 { margin: 0; font: 500 15px Newsreader, Georgia, serif; }
+  #log { position: fixed; right: 12px; bottom: 10px; width: 420px; max-height: 40vh; overflow: auto; font: 10px/1.4 "IBM Plex Mono", monospace; color: rgba(245,242,235,0.7); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Mock desk: a top view and the camera's picture"></canvas>
+<div class="panel" id="host"><h2>Arrange the desk (mock)</h2></div>
+<div id="log"></div>
+<script src="../desk-cameras.js"></script>
+<script src="../desk-editor.js"></script>
+<script>
+// A stand-in for desk.js: computes defaults from DeskCameras.defaults, honours overrides, and
+// draws a wireframe of the desk through the current (or previewed) pose. ?test runs a scripted
+// check of the editor against this mock and leaves window.TEST_RESULT.
+(function () {
+  "use strict";
+  const C = window.DeskCameras, M = C.math;
+  const cv = document.getElementById("scene"), g = cv.getContext("2d"), logEl = document.getElementById("log");
+  const calls = [];
+  const log = (s) => { calls.push(s); logEl.textContent = calls.slice(-24).join("\n"); };
+  const sel = { magazineFlip: "a", library: "a", bookends: "mixed", bookendsSwap: false, disk: "d" };
+  let cur = "desk", previewPose = null, eventsOnCanvas = 0;
+  const aspect = () => innerWidth / innerHeight;
+  const def = (v) => C.defaults(v, { aspect: aspect() });
+  const poseOf = (v) => C.get(v, C.currentClass()) || def(v);
+  const api = {
+    views: C.VIEWS,
+    current: () => cur,
+    go(v) { cur = v; previewPose = null; log("go " + v); draw(); },
+    pose(v) { return poseOf(v); },
+    preview(v, p) { cur = v; previewPose = p; log("preview " + v + " eye " + p.eye.map((x) => x.toFixed(2))); draw(); },
+    commit(v, p) { previewPose = null; log("commit " + v); draw(); },
+    cancel() { previewPose = null; log("cancel"); draw(); },
+    replay(v) { log("replay " + v); },
+    selectors: {
+      get: (n) => sel[n],
+      set: (n, v) => { sel[n] = n === "bookendsSwap" ? !!v : v; log("selector " + n + "=" + sel[n]); },
+      options: (n) => null,
+    },
+  };
+  // The desk as boxes (world units): Mac + keyboard, holder, magazine (closed + open outline), stack, lamp.
+  const boxes = [
+    [[-0.88, 0, -0.46], [0.34, 0.99, 0.33], "#d8cfb8"], [[-0.69, 0, 0.46], [0.15, 0.05, 0.8], "#d8cfb8"],
+    [[-1.8, 0, 0.0], [-1.4, 0.4, 0.4], "#8fb0c0"], [[-3.06, 0, 0.2], [-2.44, 0.02, 1.0], "#f5f2eb"],
+    [[-3.18, 0, -0.85], [-2.32, 0.55, -0.25], "#c88b5a"], [[0.9, 0, -0.3], [1.2, 0.75, 0.0], "#e9a23b"],
+  ];
+  function draw() {
+    const w = (cv.width = innerWidth * devicePixelRatio), h = (cv.height = innerHeight * devicePixelRatio);
+    g.fillStyle = "#0b0a09"; g.fillRect(0, 0, w, h);
+    const p = previewPose || poseOf(cur), a = w / h;
+    const proj = (q) => { const r = M.project(p, q, a); return r[2] > 0.01 ? [(r[0] * 0.5 + 0.5) * w, (0.5 - r[1] * 0.5) * h] : null; };
+    // grid on the desk
+    g.strokeStyle = "rgba(245,242,235,0.08)"; g.lineWidth = 1;
+    for (let x = -5; x <= 3; x += 0.5) { const A = proj([x, 0, -2]), B = proj([x, 0, 2.5]); if (A && B) { g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); } }
+    for (let z = -2; z <= 2.5; z += 0.5) { const A = proj([-5, 0, z]), B = proj([3, 0, z]); if (A && B) { g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); } }
+    for (const [lo, hi, col] of boxes) {
+      const P = []; for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) P.push(proj([x, y, z]));
+      g.strokeStyle = col; g.lineWidth = 1.5 * devicePixelRatio;
+      for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) if (P[i] && P[j]) { g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[j]); g.stroke(); }
+    }
+    g.fillStyle = "rgba(245,242,235,0.7)"; g.font = `${12 * devicePixelRatio}px "IBM Plex Mono", monospace`;
+    g.fillText(`${cur}${previewPose ? " · preview" : ""} · ${C.currentClass()} · fov ${(p.fov * 57.3).toFixed(0)}°`, w - 420 * devicePixelRatio, 24 * devicePixelRatio);
+  }
+  addEventListener("resize", draw);
+  ["pointerdown", "wheel", "keydown"].forEach((t) => cv.addEventListener(t, () => eventsOnCanvas++));
+  window.addEventListener("keydown", (e) => log("window keydown " + e.key));
+  draw();
+  const ed = window.DeskEditor.mount(document.getElementById("host"), api);
+  window.EDITOR = ed; window.MOCK = { calls, sel, api, get canvasEvents() { return eventsOnCanvas; } };
+
+  if (!new URLSearchParams(location.search).has("test")) return;
+  // ---------- scripted check ----------
+  (async () => {
+    const res = []; const ok = (c, m) => res.push((c ? "ok   " : "FAIL ") + m);
+    const $ = (s) => document.querySelector(s);
+    const fire = (el, type, init) => el.dispatchEvent(new (type.startsWith("pointer") ? PointerEvent : type === "wheel" ? WheelEvent : type.startsWith("key") ? KeyboardEvent : Event)(type, Object.assign({ bubbles: true, cancelable: true }, init || {})));
+    localStorage.removeItem(C.KEY); C.reload();
+    ok(ed.state.view === "desk", "starts on the current view");
+    $('[data-view="magazine"]').click();
+    ok(ed.state.view === "magazine" && calls.includes("go magazine"), "select view → go");
+    const before = ed.state.draft;
+    const az = $('[data-k="az"]'); az.value = String(+az.value + 20); fire(az, "input");
+    ok(ed.state.dirty && previewPose && calls.some((c) => c.startsWith("preview magazine")), "slider → live preview");
+    ok(C.get("magazine") === null, "preview is not saved");
+    $('[data-act="cancel"]').click();
+    ok(!ed.state.dirty && previewPose === null && Math.abs(ed.state.draft.eye[0] - before.eye[0]) < 1e-6, "cancel restores");
+    // pad drag orbit
+    const pad = $(".desk-editor__pad"), r = pad.getBoundingClientRect();
+    fire(pad, "pointerdown", { pointerId: 7, clientX: r.left + 20, clientY: r.top + 20, button: 0, buttons: 1 });
+    fire(pad, "pointermove", { pointerId: 7, clientX: r.left + 80, clientY: r.top + 30, buttons: 1 });
+    fire(pad, "pointerup", { pointerId: 7, clientX: r.left + 80, clientY: r.top + 30 });
+    ok(ed.state.dirty, "pad drag orbits");
+    fire(pad, "wheel", { deltaY: 200 });
+    ok(ed.state.dirty, "pad wheel dollies");
+    // keys stay inside
+    const nk = calls.filter((c) => c.startsWith("window keydown")).length;
+    fire(pad, "keydown", { key: "ArrowLeft" });
+    ok(calls.filter((c) => c.startsWith("window keydown")).length === nk, "arrow keys do not reach the desk");
+    // numeric
+    const ex = $('[data-n="eye"][data-i="1"]'); ex.value = "3.25"; fire(ex, "change");
+    ok(Math.abs(ed.state.draft.eye[1] - 3.25) < 1e-6, "numeric eye y");
+    const bad = $('[data-n="target"][data-i="1"]'); const keepT = ed.state.draft.target[1]; bad.value = "999"; fire(bad, "change");
+    ok(Math.abs(ed.state.draft.target[1] - keepT) < 1e-6 && /Not applied/.test($(".desk-editor__status").textContent), "invalid numeric refused");
+    const fov = $('[data-k="fov"]'); fov.value = "40"; fire(fov, "input");
+    ok(Math.abs(ed.state.draft.fov - 40 / 57.29578) < 1e-3, "fov slider");
+    $('[data-act="save"]').click();
+    const cls = C.currentClass();
+    ok(C.has("magazine", cls) && calls.includes("commit magazine") && !ed.state.dirty, "save writes store + commit");
+    ok($('[data-view="magazine"]').classList.contains("is-saved"), "saved mark");
+    // second save keeps the first in history
+    $('[data-pan="1,0"]').click(); $('[data-act="save"]').click();
+    ok(C.history("magazine", cls).length === 1, "earlier preset kept in history");
+    $('[data-act="reset"]').click();
+    ok(!C.has("magazine", cls) && C.history("magazine", cls).length === 2, "reset clears override, keeps history");
+    $("[data-hist]").value = "0"; $('[data-act="restore"]').click();
+    ok(ed.state.dirty, "restore into preview"); $('[data-act="save"]').click();
+    ok(C.has("magazine", cls), "restored and saved");
+    $('[data-act="replay"]').click(); ok(calls.includes("replay magazine"), "replay");
+    // export / import
+    $('[data-act="export"]').click();
+    const txt = $(".desk-editor__io textarea").value; ok(JSON.parse(txt).overrides.magazine, "export text");
+    $(".desk-editor__io textarea").value = "{nope"; $('[data-act="import"]').click();
+    ok(/refused/.test($(".desk-editor__status").textContent), "bad import refused");
+    const j = JSON.parse(txt); j.overrides.diskC = { [cls]: { eye: [0, 1, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 0.5 } }; j.overrides.bogus = { laptop: {} };
+    $(".desk-editor__io textarea").value = JSON.stringify(j); $('[data-act="import"]').click();
+    ok(C.has("diskC", cls) && /skipped/.test($(".desk-editor__status").textContent), "partial import with report");
+    // selectors
+    document.querySelector('[data-sel="bookends"] [data-selv="sisyphus"]').click();
+    ok(sel.bookends === "sisyphus" && sel.library === "a" && sel.disk === "d", "bookends independent");
+    const sw = $("[data-swap]"); sw.checked = true; fire(sw, "change");
+    ok(sel.bookendsSwap === true && sel.bookends === "sisyphus", "swap sides");
+    document.querySelector('[data-sel="disk"] [data-selv="f"]').click();
+    document.querySelector('[data-sel="library"] [data-selv="b"]').click();
+    document.querySelector('[data-sel="magazineFlip"] [data-selv="b"]').click();
+    ok(sel.disk === "f" && sel.library === "b" && sel.magazineFlip === "b" && sel.bookends === "sisyphus" && sel.bookendsSwap, "every selection kept");
+    ok(document.querySelector('[data-sel="disk"] [data-selv="f"]').getAttribute("aria-pressed") === "true", "pressed state");
+    ok(MOCK.canvasEvents === 0, "no events reached the canvas");
+    const pr = document.querySelector(".panel").getBoundingClientRect();
+    ok(pr.bottom <= innerHeight + 1 && pr.right <= innerWidth + 1, "panel on screen (" + Math.round(pr.bottom) + " ≤ " + innerHeight + ")");
+    window.TEST_RESULT = res; console.log(res.join("\n"));
+  })().catch((e) => { window.TEST_RESULT = ["FAIL exception " + e.message + " " + e.stack]; });
+})();
+</script>
+</body>
+</html>

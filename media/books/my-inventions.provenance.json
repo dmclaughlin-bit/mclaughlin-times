@@ -1,0 +1,48 @@
+{
+ "file": "my-inventions.json",
+ "work": "My Inventions",
+ "author": "Nikola Tesla (1856-1943)",
+ "translator": null,
+ "firstPublished": "Electrical Experimenter, Feb, Mar, Apr, May, Jun and Oct 1919 (six installments)",
+ "installments": [
+  {
+   "n": 1,
+   "title": "I. My Early Life",
+   "issue": "Electrical Experimenter, February 1919 (Vol. 6, No. 10), pp. 696-697, 743-747"
+  },
+  {
+   "n": 2,
+   "title": "II. My First Efforts At Invention",
+   "issue": "Electrical Experimenter, March 1919 (Vol. 6, No. 11), pp. 776-777, 839-841, 843"
+  },
+  {
+   "n": 3,
+   "title": "III. My Later Endeavors",
+   "issue": "Electrical Experimenter, April 1919 (Vol. 6, No. 12), pp. 864-865, 905, 907-909"
+  },
+  {
+   "n": 4,
+   "title": "IV. The Discovery of the Tesla Coil and Transformer",
+   "issue": "Electrical Experimenter, May 1919 (Vol. 7, No. 1), pp. 16-17, 64-65, 89"
+  },
+  {
+   "n": 5,
+   "title": "V. The Magnifying Transmitter",
+   "issue": "Electrical Experimenter, June 1919 (Vol. 7, No. 2), pp. 112-113, 148, 173, 176-178"
+  },
+  {
+   "n": 6,
+   "title": "VI. The Art of Telautomatics",
+   "issue": "Electrical Experimenter, October 1919 (Vol. 7, No. 6), pp. 506-508, 552, 554, 556, 600-601, 603"
+  }
+ ],
+ "source": "Wikisource, \"My Inventions\"",
+ "sourceUrl": "https://en.wikisource.org/wiki/My_Inventions",
+ "fetchedFrom": "https://en.wikisource.org/w/api.php?action=parse&page=My%20Inventions&prop=wikitext&format=json",
+ "retrieved": "2026-12-22",
+ "status": "Public domain in the USA: published 1919 (Wikisource licence tag PD-US; the author died in 1943, so it is also public domain in life+70 countries). The transcription adds no copyrightable editorial content; credit: Wikisource contributors.",
+ "verification": "All six installments present (I-VI, ~25,000 words). Cross-checked on 2026-12-22 against the independent Tesla Universe transcriptions of each installment (teslauniverse.com/nikola-tesla/articles/my-inventions-i-my-early-life ... -vi-art-telautomatics): opening words of 132 of 137 long paragraphs and the closing words of every installment match. Wikisource's own scans of the Electrical Experimenter issues are not transcribed for this article, so it was not proofread against page scans.",
+ "omitted": "Illustrations, figure captions and editorial boxes of the magazine.",
+ "processing": "Wiki markup (bold/italic quotes, templates) stripped; paragraphs unwrapped; headings taken from the == == sections.",
+ "complete": true
+}

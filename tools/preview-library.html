@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview: library (books, shelf, bookends)</title>
+<!-- Isolated test bench for desk-library.js. Not part of the app. Uses the app's own model shader
+     (desk-shaders.js) so materials match the desk.
+     ?view=a | b | books | thinker | sisyphus | pair | covers | spines   ?pair=mixed|thinkers|sisyphus  ?swap=1
+     ?yaw=<deg> ?pitch=<deg> ?dist=<units> ?fov=<deg>   window.preview = {lib, render(), setView(v)} -->
+<link rel="stylesheet" href="../handoff/design/fonts.css" />
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0c0b; color: #F5F2EB; font: 12px "IBM Plex Mono", monospace; }
+  canvas#gl { display: block; width: 100vw; height: 100vh; }
+  #info { position: fixed; left: 10px; bottom: 8px; opacity: .75; white-space: pre; }
+  #covers { display: none; padding: 16px; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  #covers canvas { width: 420px; height: auto; outline: 1px solid #333; }
+  body.covers #gl { display: none; } body.covers #covers { display: flex; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="covers"></div>
+<div id="info"></div>
+<script src="../desk-shaders.js"></script>
+<script src="../desk-library.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const q = new URLSearchParams(location.search), L = window.DeskLibrary;
+  let view = q.get('view') || 'b';
+  await document.fonts.ready;
+  try { await Promise.all(['600 20px Newsreader', 'italic 400 20px Newsreader', '500 20px Inter', '400 20px "IBM Plex Mono"'].map((f) => document.fonts.load(f))); } catch (e) {}
+  if (view === 'reader') {                     // ?view=reader&book=iliad&mode=read|inspect&fresh=1
+    document.body.classList.add('covers');
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../book-reader.css'; document.head.appendChild(css);
+    await new Promise((r) => { const sc = document.createElement('script'); sc.src = '../book-reader.js'; sc.onload = r; document.head.appendChild(sc); });
+    await new Promise((r) => (css.sheet ? r() : (css.onload = r)));
+    const closed = []; if (q.get('fresh') === '1') { try { localStorage.clear(); } catch (e) {} }
+    BookReader.open(q.get('book') || 'iliad', { base: '../', view: q.get('mode') || undefined, onClose: (d) => closed.push(d) });
+    window.preview = { ready: true, closed }; window.MagBook = window.MagDesk = { ready: true };
+    return;
+  }
+  if (view === 'covers') {
+    document.body.classList.add('covers');
+    for (const b of L.BOOKS) { const c = L.coverCanvas(b.id); c.title = b.id; document.getElementById('covers').appendChild(c); }
+    window.preview = { ready: true }; window.MagBook = window.MagDesk = { ready: true };
+    return;
+  }
+  const cv = document.getElementById('gl'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const { VS_MODEL, FS_MODEL } = window.DeskShaders;
+  function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS_MODEL)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS_MODEL));
+  gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aNor'); gl.bindAttribLocation(prog, 2, 'aUV');
+  gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const U = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = gl.getUniformLocation(prog, k))) });
+  function vao(m) {
+    const v = gl.createVertexArray(); gl.bindVertexArray(v);
+    [[m.pos, 0, 3], [m.nor, 1, 3], [m.uv, 2, 2]].forEach(([d, l, n]) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); });
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+    const parts = {}; m.parts.forEach((p) => (parts[p.name] = p)); return { v, parts };
+  }
+  function tex(src) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    return t;
+  }
+  function surf(o) {
+    gl.uniform3fv(U.uColor, o.color || [0.5, 0.5, 0.5]); gl.uniform1f(U.uRough, o.rough ?? 0.5); gl.uniform1f(U.uSpec, o.spec ?? 0.04);
+    gl.uniform1f(U.uMetal, o.metal || 0); gl.uniform1f(U.uMode, o.mode || 0); gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uPad, o.pad || 0);
+    gl.uniform1f(U.uLit, 1); gl.uniform4fv(U.uRect, o.rect || [0, 0, 1, 1]); gl.uniform3fv(U.uEmit, [0, 0, 0]);
+  }
+  const draw = (m, name) => { const p = m.parts[name]; if (p && p.count) gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4); };
+  // --- assets
+  const books = {}; for (const b of L.BOOKS) books[b.id] = { mesh: vao(L.bookMesh(b.id)), tex: tex(L.coverCanvas(b.id)), mat: L.materials.book(b.id) };
+  const shelf = vao(L.shelfMesh());
+  const t0 = performance.now();
+  const sculpt = { thinker: vao(L.sculptureMesh('thinker')), sisyphus: vao(L.sculptureMesh('sisyphus')) };
+  const buildMs = Math.round(performance.now() - t0);
+  const desk = vao({ pos: new Float32Array([-6, 0, -4, 6, 0, -4, 6, 0, 4, -6, 0, 4]), nor: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), uv: new Float32Array([0, 0, 12, 0, 12, 8, 0, 8]), idx: new Uint32Array([0, 2, 1, 0, 3, 2]), parts: [{ name: 'top', first: 0, count: 6 }] });
+  const lib = L.createLibrary({ layout: view === 'a' ? 'a' : 'b' });
+  lib.setBookends(q.get('pair') || 'mixed', q.get('swap') === '1');
+  if (q.get('empty') === '1' && lib.layout === 'b') {   // every book taken off the shelf into a pile in front
+    const o = lib.originB; for (const id of lib.B.shelf.slice()) lib.move(id, { x: o.x - 0.55, z: o.z + 0.62 });
+  }
+  // --- camera
+  const m4 = {
+    persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2), r = 1 / (n - fa); return new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (n + fa) * r, -1, 0, 0, 2 * n * fa * r, 0]); },
+    look(e, c, u) { const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); }, dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const z = nz(sub(e, c)), x = nz(cr(u, z)), y = cr(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dt(x, e), -dt(y, e), -dt(z, e), 1]); },
+    mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+  };
+  const PRESET = {
+    a: { target: [0, 0.16, 0], yaw: 18, pitch: 24, dist: 2.2, fov: 34 },
+    b: { target: [0, 0.32, 0], yaw: 8, pitch: 12, dist: 2.2, fov: 34 },
+    books: { target: [0, 0.32, 0], yaw: 0, pitch: 8, dist: 1.9, fov: 34 },
+    thinker: { target: [0, 0.3, 0], yaw: 0, pitch: 6, dist: 1.25, fov: 30 },
+    sisyphus: { target: [0, 0.27, 0], yaw: 0, pitch: 6, dist: 1.25, fov: 30 },
+    pair: { target: [0, 0.3, 0], yaw: 0, pitch: 6, dist: 2.1, fov: 30 },
+  };
+  function camera() {
+    const P = Object.assign({}, PRESET[view] || PRESET.b);
+    for (const k of ['yaw', 'pitch', 'dist', 'fov']) if (q.get(k)) P[k] = +q.get(k);
+    const yw = P.yaw * Math.PI / 180, pt = P.pitch * Math.PI / 180;
+    const eye = [P.target[0] + P.dist * Math.cos(pt) * Math.sin(yw), P.target[1] + P.dist * Math.sin(pt), P.target[2] + P.dist * Math.cos(pt) * Math.cos(yw)];
+    return { eye, vp: m4.mul(m4.persp(P.fov * Math.PI / 180, cv.width / cv.height, 0.05, 40), m4.look(eye, P.target, [0, 1, 0])) };
+  }
+  function drawBook(id, M) {
+    const b = books[id]; gl.uniformMatrix4fv(U.uM, false, M); gl.bindVertexArray(b.mesh.v);
+    gl.bindTexture(gl.TEXTURE_2D, b.tex);
+    for (const part of ['front', 'spine', 'back', 'hinge', 'flaps', 'inner', 'edges', 'boards', 'headband', 'pages']) { surf(b.mat[part]); draw(b.mesh, part); }
+  }
+  function drawBookend(kind, M) {
+    const s = sculpt[kind]; gl.uniformMatrix4fv(U.uM, false, M); gl.bindVertexArray(s.v);
+    surf(L.materials.bronze); ['bronze', 'base', 'plate', 'foot'].forEach((p) => draw(s, p));
+    surf(L.materials.felt); draw(s, 'felt');
+  }
+  function render() {
+    const { eye, vp } = camera();
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.03, 0.028, 0.026, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniform3fv(U.uCam, eye); gl.uniform1f(U.uFade, 0); gl.uniform1i(U.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform3fv(U.uLampPos, [1.6, 1.1, 0.9]); gl.uniform3fv(U.uLampColor, [2.4, 1.3, 0.5]); gl.uniform1f(U.uLampOn, 1);
+    const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    gl.uniformMatrix4fv(U.uM, false, I); gl.bindVertexArray(desk.v); surf({ mode: 12, color: [0.07, 0.04, 0.024], rough: 0.5, pad: 6 }); draw(desk, 'top');
+    if (view === 'thinker' || view === 'sisyphus') {
+      const yaw = (+q.get('rot') || 0) * Math.PI / 180;
+      drawBookend(view, L._internal.mat(0, 0, 0, yaw, 0));
+    } else if (view === 'pair') {
+      const kinds = L.bookendKinds(q.get('pair') || 'mixed', q.get('swap') === '1');
+      drawBookend(kinds[0], L._internal.mat(-0.45, 0, 0, 0, 0)); drawBookend(kinds[1], L._internal.mat(0.45, 0, 0, Math.PI, 0));
+    } else if (view === 'books') {
+      let x = -0.95; for (const b of L.BOOKS) { const u = b.units; drawBook(b.id, L._internal.mat(x + u.w / 2, u.h / 2, 0, Math.PI / 2, -Math.PI / 2)); x += u.w + 0.06; }
+    } else {
+      const S = lib.shelfMatrix();
+      if (S) { gl.uniformMatrix4fv(U.uM, false, S); gl.bindVertexArray(shelf.v); const sm = L.materials.shelf; surf(sm.wood); draw(shelf, 'wood'); surf(sm.endgrain); draw(shelf, 'endgrain'); }
+      const M = lib.matrices(); for (const id in M) drawBook(id, M[id]);
+      for (const b of lib.bookends()) drawBookend(b.kind, b.matrix);
+    }
+    document.getElementById('info').textContent = `view ${view} · sculptures built in ${buildMs} ms · ${lib.layout} · ${lib.pair}${lib.swap ? ' swapped' : ''}`;
+  }
+  render();
+  window.preview = { lib, render, L, buildMs, setView(v) { view = v; render(); }, q };
+  window.MagBook = window.MagDesk = { ready: true };
+})().catch((e) => { document.body.textContent = 'ERROR ' + e.message; window.MagBook = window.MagDesk = { ready: true }; });
+</script>
+</body>
+</html>

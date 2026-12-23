@@ -1,0 +1,78 @@
+/* The McLaughlin Times · owner camera editor (desk-editor.js). Rendering workstream.
+   Lives inside desk.js's ?arrange panel. UI chrome: solid translucent ink, paper text, square
+   corners, no shadows or gradients; vermilion only for the "saved" index marks. */
+.desk-editor.desk-editor{
+  --de-paper: #F5F2EB; --de-ink: #121210; --de-sea: #1E3A4C; --de-ver: #D2462B;
+  --de-line: rgba(245, 242, 235, 0.18); --de-dim: rgba(245, 242, 235, 0.62);
+  font: 400 12px/1.35 Inter, system-ui, sans-serif; color: var(--de-paper);
+  border-top: 1px solid var(--de-line); margin-top: 12px; padding-top: 12px;
+  max-height: calc(100vh - 180px); max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain;
+  width: 100%; box-sizing: border-box;
+}
+.desk-editor.desk-editor *, .desk-editor.desk-editor *::before, .desk-editor.desk-editor *::after{ box-sizing: border-box; }
+.desk-editor.desk-editor button, .desk-editor.desk-editor input, .desk-editor.desk-editor select, .desk-editor.desk-editor textarea{ font: inherit; color: inherit; border-radius: 0; }
+.desk-editor.desk-editor button{
+  background: transparent; border: 1px solid var(--de-line); padding: 5px 8px; cursor: pointer; min-height: 28px;
+}
+.desk-editor.desk-editor button:hover:not(:disabled){ border-color: rgba(245, 242, 235, 0.5); }
+.desk-editor.desk-editor button[aria-pressed="true"]{ background: var(--de-paper); color: var(--de-ink); border-color: var(--de-paper); }
+.desk-editor.desk-editor button:disabled, .desk-editor.desk-editor input:disabled, .desk-editor.desk-editor select:disabled{ opacity: 0.4; cursor: default; }
+.desk-editor.desk-editor button.is-primary:not(:disabled){ background: var(--de-sea); border-color: var(--de-sea); }
+.desk-editor.desk-editor :focus-visible{ outline: 2px solid var(--de-paper); outline-offset: 2px; }
+
+.desk-editor .desk-editor__head{ display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.desk-editor .desk-editor__head strong{ font: 500 15px/1.1 Newsreader, Georgia, serif; }
+.desk-editor .desk-editor__cls{ font: 500 10px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.04em; color: var(--de-dim); text-align: right; }
+
+.desk-editor .desk-editor__views{ display: grid; gap: 6px; margin-bottom: 10px; }
+.desk-editor .desk-editor__group{ display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.desk-editor .desk-editor__glabel{ flex: 0 0 64px; font: 600 9.5px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--de-dim); }
+.desk-editor .desk-editor__group button{ padding: 4px 7px; min-height: 26px; position: relative; }
+.desk-editor .desk-editor__group button.is-saved::after{           /* a saved override: a small vermilion index mark */
+  content: ""; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; background: var(--de-ver);
+}
+
+.desk-editor .desk-editor__pad{
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 6px;
+  height: 64px; padding: 6px 8px; margin-bottom: 8px; touch-action: none; cursor: grab; user-select: none;
+  border: 1px dashed rgba(245, 242, 235, 0.32); background: rgba(245, 242, 235, 0.04);
+  font: 500 9.5px/1.2 "IBM Plex Mono", ui-monospace, monospace; color: var(--de-dim);
+}
+.desk-editor .desk-editor__pad:active{ cursor: grabbing; }
+.desk-editor .desk-editor__sliders{ display: grid; gap: 4px; margin-bottom: 8px; }
+.desk-editor .desk-editor__sliders label{ display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 6px; }
+.desk-editor .desk-editor__sliders input[type="range"]{ width: 100%; accent-color: var(--de-paper); margin: 0; }
+.desk-editor .desk-editor__sliders output{ font: 500 10.5px/1 "IBM Plex Mono", ui-monospace, monospace; text-align: right; color: var(--de-dim); }
+.desk-editor .desk-editor__pan{ display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.desk-editor .desk-editor__pan span{ width: 44px; }
+.desk-editor .desk-editor__pan button{ width: 30px; padding: 4px 0; }
+.desk-editor .desk-editor__nums{ display: grid; grid-template-columns: 44px repeat(3, 1fr); gap: 4px; align-items: center; margin-bottom: 10px; }
+.desk-editor .desk-editor__nums input, .desk-editor.desk-editor select, .desk-editor.desk-editor textarea{
+  width: 100%; min-width: 0; background: rgba(18, 18, 16, 0.6); border: 1px solid var(--de-line); padding: 4px 5px;
+  font: 500 11px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+}
+.desk-editor .desk-editor__btns{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.desk-editor .desk-editor__hist{ display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.desk-editor .desk-editor__hist label{ display: flex; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+.desk-editor .desk-editor__status{ min-height: 2.7em; margin: 4px 0 8px; color: var(--de-dim); }
+.desk-editor .desk-editor__status.is-warn{ color: #F0B39F; }
+
+.desk-editor .desk-editor__io{ border-top: 1px solid var(--de-line); padding-top: 8px; margin-bottom: 8px; }
+.desk-editor .desk-editor__io summary{ cursor: pointer; font: 600 10px/1.4 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--de-dim); margin-bottom: 6px; }
+.desk-editor .desk-editor__io textarea{ height: 96px; resize: vertical; margin-bottom: 6px; }
+.desk-editor .desk-editor__chk{ display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.desk-editor .desk-editor__file{ position: relative; overflow: hidden; border: 1px solid var(--de-line); padding: 5px 8px; cursor: pointer; }
+.desk-editor .desk-editor__file input{ position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.desk-editor .desk-editor__sel{ border: 0; border-top: 1px solid var(--de-line); margin: 0; padding: 8px 0 0; min-width: 0; }
+.desk-editor .desk-editor__sel legend{ padding: 0 6px 0 0; font: 600 10px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--de-dim); }
+.desk-editor .desk-editor__row{ display: grid; grid-template-columns: 96px 1fr; gap: 6px; align-items: center; margin-bottom: 6px; }
+.desk-editor .desk-editor__opts{ display: flex; flex-wrap: wrap; gap: 4px; }
+.desk-editor .desk-editor__opts button{ padding: 4px 7px; min-height: 26px; }
+
+@media (max-width: 640px) {
+  .desk-editor.desk-editor{ max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); }
+  .desk-editor .desk-editor__glabel{ flex-basis: 100%; }
+  .desk-editor.desk-editor button{ min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .desk-editor * { transition: none !important; } }
