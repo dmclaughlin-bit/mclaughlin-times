@@ -894,12 +894,9 @@
         ctx.closePath();
       };
 
-      // A breath of contact shadow, then the tape body (slightly translucent: the black shows
-      // through a little, more so at the thin torn ends).
+      // The tape body (slightly translucent: the black shows through a little, more so at the thin
+      // torn ends). No drop shadow: printed surfaces stay flat.
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.55)';
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetY = 2;
       trace();
       const tone = TAPE_TONES[Math.floor(rnd() * TAPE_TONES.length)];
       ctx.fillStyle = tone;
@@ -911,11 +908,11 @@
       ctx.clip();
       // thinner, more translucent paper toward the torn ends
       for (const [x, dir] of [[xL, 1], [xR, -1]]) {
-        const g = ctx.createLinearGradient(x, 0, x + dir * cw * 0.07, 0);
-        g.addColorStop(0, 'rgba(28,26,22,0.20)');
-        g.addColorStop(1, 'rgba(28,26,22,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(-cw, -ch, 2 * cw, 2 * ch);
+        const w = cw * 0.07 / 4;                                   // four flat steps, no gradient
+        for (let k = 0; k < 4; k++) {
+          ctx.fillStyle = `rgba(28,26,22,${(0.05 * (4 - k)).toFixed(2)})`;
+          ctx.fillRect(dir > 0 ? x + k * w : x - (k + 1) * w, -ch, w, 2 * ch);
+        }
       }
       // crepe: fine cross-wise crinkle lines, then paper fibres and speckle
       ctx.lineCap = 'round';
@@ -941,13 +938,9 @@
       }
       ctx.fillStyle = 'rgba(90,76,54,0.10)';
       for (let i = 0; i < 160; i++) { const r = 0.5 + rnd(); ctx.fillRect(-a + rnd() * 2 * a, -bH + rnd() * 2 * bH, r, r); }
-      // a faint shading across the width: the tape lifts a hair along one long edge
-      const lift = ctx.createLinearGradient(0, -bH, 0, bH);
-      lift.addColorStop(0, 'rgba(255,255,255,0.06)');
-      lift.addColorStop(0.5, 'rgba(255,255,255,0)');
-      lift.addColorStop(1, 'rgba(60,50,35,0.07)');
-      ctx.fillStyle = lift;
-      ctx.fillRect(-cw, -ch, 2 * cw, 2 * ch);
+      // the tape lifts a hair along one long edge: one flat band each side, no gradient
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(-cw, -bH, 2 * cw, bH * 0.3);
+      ctx.fillStyle = 'rgba(60,50,35,0.06)'; ctx.fillRect(-cw, bH * 0.7, 2 * cw, bH * 0.3);
       ctx.restore();
 
       // Loose fibres standing proud of the torn ends.

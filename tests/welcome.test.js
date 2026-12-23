@@ -1,0 +1,15 @@
+const vm=require("vm"),fs=require("fs"),assert=require("assert");
+const ctx={URLSearchParams,console,setTimeout};ctx.window=ctx;vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(require("path").join(__dirname, "..", "welcome.js"),"utf8"),ctx);
+const W=ctx.MagWelcome; const st=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
+let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
+ok(W.shouldShow({search:"",hash:""},st()),"fresh visit");
+ok(!W.shouldShow({search:"",hash:"#3"},st()),"deep link hash");
+ok(!W.shouldShow({search:"?arrange",hash:""},st()),"arrange");
+ok(!W.shouldShow({search:"?compare",hash:""},st()),"compare");
+ok(!W.shouldShow({search:"?paper=2",hash:""},st()),"paper deep link");
+ok(W.shouldShow({search:"?welcome&compare",hash:"#4"},st()),"forced");
+const s=st();s.setItem("mag-welcome-seen","1");ok(!W.shouldShow({search:"",hash:""},s),"seen this session");
+ok(W.shouldShow({search:"",hash:"#"},st()),"empty hash");
+ok(W.shouldShow({search:"",hash:""},null),"no storage");
+console.log("PASS",n);
