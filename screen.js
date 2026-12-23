@@ -10,6 +10,22 @@
  *   article        a source card for the ORIGINAL external article (never magazine copy) that opens
  *                  the publisher's page in a new tab.
  *
+ * Layout on the 16:9 glass (host ≈ 1000 × 562):
+ *   - YouTube (a protected provider player): the title band, the player and our control bar are
+ *     stacked; nothing of ours covers the iframe (no click layer, no band over its title strip).
+ *   - Our own film file: the controls float over the picture and fade while it plays.
+ *   - Vertical video (Shorts, portrait films): pillarboxed at full height, the title in the left
+ *     pillar and the controls in the right one. Films take their real aspect from the file.
+ *   - X / Instagram: the post's details and the direct-source action in a left column, the
+ *     official embed in a scrolling right column, zoomed to fit (never wider than the column).
+ *   - Articles: the original source's card. Copy comes from DeskSlip.brief (the item's own verified
+ *     notes only, never the magazine's own summary of it), else the item's title alone.
+ * Sound: a loaded item starts playing with sound only after a user gesture on the page (the Load
+ *   press); otherwise (no activation yet, opts.autoplay === false, hidden tab) it waits on Play.
+ * Identity: the root carries data-item-id = item.id (the one selected id that was loaded).
+ * Keys forwarded by the integrator: video kinds as before; posts and articles scroll with
+ *   PageUp / PageDown / Space / Shift+Space / ArrowDown / Home / End (ArrowUp is the desk's Eject).
+ *
  * Plain browser JS, no modules, no libraries. All item text goes in through textContent; links are
  * accepted only when they are http(s). No inline handlers, no global key handlers (the integrator
  * forwards keys through handleKey). Styles live in screen.css, scoped under .mac-screen.
@@ -248,19 +264,65 @@
     }
 
     var kind = str(item.kind).toLowerCase();
-    var title = str(item.title);
+    var brief = null;
+    try { brief = window.DeskSlip && window.DeskSlip.brief ? window.DeskSlip.brief(item) : null; } catch (_) { brief = null; }
+    var title = str(brief && brief.title) || str(item.title);
     var creator = str(item.creator);
     var publisher = str(item.publisher);
     var url = httpUrl(item.url);
-    var description = str(item.description);
+    // Only the item's own verified notes (cleaned of reader/production notes). Never the deck of a
+    // magazine story built on this source: the screen shows the source, not our summary of it.
+    var description = brief ? str(brief.descriptionOwn) : "";
+    var dateText = str(brief && brief.date);
+    var wantSound = opts.autoplay !== false && !(navigator.userActivation && navigator.userActivation.hasBeenActive === false) &&
+      !(document.visibilityState === "hidden");
 
     var root = el("div", "mac-screen");
     root.setAttribute("data-kind", kind || "unknown");
+    if (item.id != null) root.setAttribute("data-item-id", String(item.id));
     root.setAttribute("role", "region");
     root.setAttribute("aria-label", (title ? title + " \u2014 " : "") + "on the Mac");
     host.replaceChildren(root);
 
     var api = null; // the kind-specific part: { play, pause, toggle, seekBy, key(e), dispose }
+    var scrollTarget = null; // posts and articles: the element the forwarded keys scroll
+
+    // Zoom the platform embed (≈550 px wide, 15 px type) to the column, never wider than it, and
+    // show a "more below" cue while the post continues under the fold.
+    function fitEmbed(scroller, embed, hint) {
+      function measure() {
+        if (disposed) return;
+        var w = scroller.clientWidth;
+        if (w > 0) embed.style.setProperty("--ms-embed-zoom", Math.max(0.6, Math.min(1.25, (w - 28) / 560)).toFixed(3));
+        hint.classList.toggle("is-on", scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 8);
+      }
+      on(scroller, "scroll", measure, { passive: true });
+      if (typeof ResizeObserver === "function") {
+        var ro = new ResizeObserver(measure);
+        ro.observe(scroller); ro.observe(embed);
+        cleanups.push(function () { ro.disconnect(); });
+      } else every(measure, 500);
+      later(measure, 0);
+    }
+    function scrollKey(e) {
+      if (!scrollTarget || !e || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
+      var t = e.target;
+      if (t && t.closest && t.closest("input, textarea, select, [contenteditable=true]")) return false;
+      if ((e.key === " " || e.key === "Spacebar") && t && t.closest && t.closest("button, a") && root.contains(t)) return false;
+      var h = scrollTarget.clientHeight, dy = null;
+      switch (e.key) {
+        case "PageDown": dy = h * 0.85; break;
+        case "PageUp": dy = -h * 0.85; break;
+        case " ": case "Spacebar": dy = (e.shiftKey ? -1 : 1) * h * 0.85; break;
+        case "ArrowDown": dy = 80; break;
+        case "Home": dy = -scrollTarget.scrollHeight; break;
+        case "End": dy = scrollTarget.scrollHeight; break;
+        default: return false;
+      }
+      scrollTarget.scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (e.preventDefault) e.preventDefault();
+      return true;
+    }
 
     // Pick the renderer. Video kinds fall back to each other's source if theirs is missing.
     var ytId = validYouTubeId(item.youtube) || ((kind === "video" || kind === "short") ? youTubeIdFromUrl(item.url) : "");
@@ -310,6 +372,7 @@
       var meta = el("div", "ms-meta");
       var mins = Math.round(Number(item.minutes) || 0);
       if (mins > 0) meta.appendChild(el("span", "", mins + " min read"));
+      if (dateText) meta.appendChild(el("span", "", dateText));
       if (domain) meta.appendChild(el("span", "", domain));
       if (meta.childNodes.length) footL.appendChild(meta);
 
@@ -330,6 +393,7 @@
       foot.appendChild(actions);
       card.appendChild(foot);
       root.appendChild(card);
+      scrollTarget = root;
       return {};
     }
 
@@ -340,34 +404,48 @@
       var openText = isX ? "Open the post on X \u2197" : "Open on Instagram \u2197";
       root.classList.add("ms-post");
 
+      // Left column: who posted it, when, the embed's state and the direct-source action (always
+      // there, so the post is one click away whatever the embed does). Right column: the embed.
       var head = el("div", "ms-post-head");
       var left = el("div", "ms-post-head-l");
       var kick = el("div", "ms-kicker ms-label");
       kick.appendChild(el("span", "ms-index", isX ? "X" : "IG"));
       var xs = isX ? xStatus(url) : null;
-      var handle = creator || (xs && xs.user ? "@" + xs.user : "");
-      kick.appendChild(el("span", "ms-kicker-text", handle ? "Post \u00b7 " + handle : "Post on " + label));
+      var handle = (brief && brief.handle) || (/^@/.test(creator) ? creator : "") || (xs && xs.user ? "@" + xs.user : "");
+      var who = creator && creator !== handle && !/^(X|Instagram)$/i.test(creator) ? creator : "";
+      kick.appendChild(el("span", "ms-kicker-text", "Post on " + label));
       left.appendChild(kick);
+      if (who) left.appendChild(el("div", "ms-post-who", who));
+      if (handle) left.appendChild(el("div", "ms-post-handle", handle));
+      if (dateText) left.appendChild(el("div", "ms-post-date ms-mono", dateText));
       var line = el("div", "ms-status", label + " \u00b7 loading embed");
       line.setAttribute("role", "status");
       line.setAttribute("aria-live", "polite");
       left.appendChild(line);
       head.appendChild(left);
       if (url) {
-        var open = extLink(url, openText, "ms-cta ms-cta--small");
+        var open = extLink(url, openText, "ms-cta ms-cta--small ms-post-open");
         open.setAttribute("aria-label", openText.replace(" \u2197", "") + " (opens in a new tab)");
         head.appendChild(open);
+        head.appendChild(el("p", "ms-note", "Opens " + (domainOf(url) || label) + " in a new tab. Your place on the Mac is kept."));
       }
       root.appendChild(head);
 
       var scroller = el("div", "ms-post-scroll");
       scroller.tabIndex = 0; // keyboard scrolling
-      scroller.setAttribute("aria-label", label + " post");
+      scroller.setAttribute("aria-label", label + " post" + (handle ? " by " + handle : ""));
       var embed = el("div", "ms-embed");
       var loading = el("div", "ms-loading", "Loading the " + label + " embed\u2026");
       scroller.appendChild(loading);
       scroller.appendChild(embed);
-      root.appendChild(scroller);
+      var moreHint = el("div", "ms-more", "More below \u2193");
+      moreHint.setAttribute("aria-hidden", "true");
+      var postCol = el("div", "ms-post-col");
+      postCol.appendChild(scroller);
+      postCol.appendChild(moreHint);
+      root.appendChild(postCol);
+      fitEmbed(scroller, embed, moreHint);
+      scrollTarget = scroller;
 
       var settled = false;
       function setLine(text, bad) {
@@ -428,7 +506,7 @@
                 fail("blocked", "script loaded but the X widget API is missing (blocked by an extension?)");
                 return;
               }
-              tw.widgets.createTweet(xs.id, embed, { theme: "light", dnt: true, align: "center" })
+              tw.widgets.createTweet(xs.id, embed, { theme: "light", dnt: true, align: "center", width: 550, conversation: "none" })
                 .then(function (node) {
                   clearTimeout(xTimer);
                   if (node) succeed();
@@ -506,40 +584,55 @@
     }
 
     /* ---------------- Video shell: header, stage, control bar ---------------- */
-    function videoShell(isShort, badge) {
+    // protectedPlayer: a provider's player (YouTube). Nothing of ours may cover it, so the title
+    // band and the control bar sit beside it instead of over it, and there is no click layer.
+    function videoShell(isShort, badge, protectedPlayer, sourceLink, sourceText) {
       root.classList.add("ms-video");
       if (isShort) root.classList.add("ms-short");
+      if (protectedPlayer) root.classList.add("ms-protected");
       var head = el("div", "ms-vhead");
       head.appendChild(el("span", "ms-index", badge));
       head.appendChild(el("div", "ms-vhead-title", title || "Untitled"));
       var by = creator || publisher;
       if (by) head.appendChild(el("div", "ms-vhead-by ms-label", by));
+      if (sourceLink) {
+        var sl = extLink(sourceLink, sourceText, "ms-vhead-src");
+        sl.setAttribute("aria-label", sourceText.replace(" \u2197", "") + " (opens in a new tab)");
+        head.appendChild(sl);
+      }
       root.appendChild(head);
       var stage = el("div", "ms-stage");
       var frame = el("div", "ms-frame");
       stage.appendChild(frame);
-      // A transparent layer over the picture: it takes clicks (play/pause) and pointer movement
-      // (wakes the hidden controls) that the YouTube iframe would otherwise swallow. Mouse
-      // convenience only; the same actions are real buttons in the control bar.
-      var hit = el("div", "ms-hit");
-      hit.setAttribute("aria-hidden", "true");
-      on(hit, "click", function () { ctl.toggle(); });
-      on(hit, "dblclick", function () { if (fsEnabled()) { if (fsElement() === root) exitFs(); else requestFs(root); } });
-      stage.appendChild(hit);
+      if (!protectedPlayer) {
+        // Our own file only: a transparent layer over the picture takes clicks (play/pause) and
+        // pointer movement (wakes the hidden controls). The same actions are real buttons.
+        var hit = el("div", "ms-hit");
+        hit.setAttribute("aria-hidden", "true");
+        on(hit, "click", function () { ctl.toggle(); });
+        on(hit, "dblclick", function () { if (fsEnabled()) { if (fsElement() === root) exitFs(); else requestFs(root); } });
+        stage.appendChild(hit);
+      }
       root.insertBefore(stage, head);
       return { stage: stage, frame: frame };
     }
 
+    // Covers the whole glass (not just the stage, which is narrow for vertical video).
     function showVideoMessage(stage, heading, detail, link, linkText) {
-      var old = stage.querySelector(".ms-vmsg");
+      var old = root.querySelector(".ms-vmsg");
       if (old) old.parentNode.removeChild(old);
       var box = el("div", "ms-vmsg");
       box.setAttribute("role", "alert");
       box.appendChild(el("span", "ms-index", "!"));
       box.appendChild(el("h2", "", heading));
       if (detail) box.appendChild(el("p", "", detail));
-      if (link) box.appendChild(extLink(link, linkText, "ms-cta"));
-      stage.appendChild(box);
+      if (link) {
+        var a = extLink(link, linkText, "ms-cta");
+        a.setAttribute("aria-label", linkText.replace(" \u2197", "") + " (opens in a new tab)");
+        box.appendChild(a);
+        box.appendChild(el("p", "ms-note", "Opens in a new tab. Your place on the Mac is kept."));
+      }
+      root.appendChild(box);
     }
 
     function mountVideoError(heading, detail, link) {
@@ -742,22 +835,26 @@
       return { el: bar, update: update, key: key };
     }
 
+    // The "press Play" cue. Over our own film it sits on the picture; beside a provider's player
+    // (YouTube) it goes in the title band / left pillar, never over the iframe.
     function bigPlay(stage, onClick) {
-      var b = el("button", "ms-bigplay");
+      var prot = root.classList.contains("ms-protected");
+      var b = el("button", prot ? "ms-bigplay ms-bigplay--inline" : "ms-bigplay");
       b.type = "button";
       b.setAttribute("aria-label", "Play video");
       b.appendChild(icon("play"));
       b.appendChild(el("span", "ms-label", "Play"));
       b.hidden = true;
       on(b, "click", onClick);
-      stage.appendChild(b);
+      var head = prot && root.querySelector(".ms-vhead");
+      if (head) head.insertBefore(b, head.querySelector(".ms-vhead-src")); else stage.appendChild(b);
       return b;
     }
 
     /* ---------------- YouTube (IFrame Player API) ---------------- */
     function mountYouTube(id, isShort) {
-      var shell = videoShell(isShort, isShort ? "Short" : "Video");
       var watchUrl = "https://www.youtube.com/" + (isShort ? "shorts/" : "watch?v=") + id;
+      var shell = videoShell(isShort, isShort ? "Short" : "Video", true, watchUrl, "YouTube \u2197");
       var poster = mediaUrl(item.poster) || "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
       var posterEl = el("div", "ms-frame-poster");
       posterEl.style.backgroundImage = "url(\"" + poster.replace(/["\\\n\r]/g, "") + "\")";
@@ -861,7 +958,7 @@
           width: "100%",
           height: "100%",
           playerVars: {
-            autoplay: 1,
+            autoplay: wantSound ? 1 : 0,
             controls: 0,
             rel: 0,
             modestbranding: 1,
@@ -881,8 +978,10 @@
                 f.setAttribute("title", "YouTube video player" + (title ? ": " + title : ""));
                 f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
               } catch (_) {}
-              // The item was activated by a user gesture: start with sound. If the browser blocks
-              // it, the state never reaches playing and the big play button appears.
+              // Loaded by a user gesture (the Load press): start with sound. Without one (a direct
+              // link, a hidden tab) nothing plays until Play. If the browser blocks it anyway, the
+              // state never reaches playing and the big play button appears.
+              if (!wantSound) { bp.hidden = false; status("ready", "waiting for play"); bar.update(); return; }
               try { player.unMute(); player.setVolume(100); player.playVideo(); } catch (_) {}
               later(function () {
                 if (failed) return;
@@ -932,7 +1031,7 @@
 
     /* ---------------- Film: local mp4 in HTML5 <video> ---------------- */
     function mountFilm(src, isShort) {
-      var shell = videoShell(isShort, isShort ? "Short" : "Film");
+      var shell = videoShell(isShort, isShort ? "Short" : "Film", false, url, "Source \u2197");
       var v = document.createElement("video");
       v.preload = "auto";
       v.playsInline = true;
@@ -1000,7 +1099,16 @@
       var bar = controlBar(ad);
       root.appendChild(bar.el);
 
-      on(v, "loadedmetadata", function () { metaReady = true; status("ready", "film ready"); bar.update(); });
+      on(v, "loadedmetadata", function () {
+        metaReady = true;
+        // The file's own aspect ratio (portrait films are pillarboxed like Shorts).
+        if (v.videoWidth > 0 && v.videoHeight > 0) {
+          var ar = v.videoWidth / v.videoHeight;
+          shell.frame.style.setProperty("--ms-ar", ar.toFixed(4));
+          root.classList.toggle("ms-short", ar < 0.9);
+        }
+        status("ready", "film ready"); bar.update();
+      });
       on(v, "play", function () { bp.hidden = true; endedFired = false; bar.update(); });
       on(v, "pause", bar.update);
       on(v, "ratechange", bar.update);
@@ -1023,7 +1131,7 @@
       });
 
       status("loading", "loading film");
-      ad.play();
+      if (wantSound) ad.play(); else bp.hidden = false;
       every(bar.update, TICK_MS);
       bar.update();
 
@@ -1053,8 +1161,9 @@
         root.classList.toggle("is-expanded", !!b);
       },
       handleKey: function (e) {
-        if (disposed || !api.key) return false;
-        return !!api.key(e);
+        if (disposed) return false;
+        if (api.key) return !!api.key(e);
+        return scrollKey(e);
       },
       status: function () { return lastStatus; },
       dispose: function () {

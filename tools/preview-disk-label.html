@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview: on-disk labels A–F (disk-label.js)</title>
+<!-- Isolated test bench for disk-label.js (media). Not part of the app.
+     Builds the screen items exactly as the app does (MagSources from edition.js + the edition JSON +
+     local-additions.json) plus synthetic edge cases, and prints one item on all six label modes,
+     the rear-disk variants, the magnified view and the non-3D fallback.
+     ?id=<item id> or ?i=<index>   ?scale=0.42 (display scale)   ?edition=<path from the app root>
+     window.preview.select(i) · preview.items · preview.jpeg(mode) → data URL of the full label -->
+<link rel="stylesheet" href="../handoff/design/fonts.css" />
+<link rel="stylesheet" href="../screen.css" />
+<style>
+  body { margin: 0; background: #1a1918; color: #F5F2EB; font: 14px Inter, system-ui, sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+  .bar button { font: 12px Inter, sans-serif; color: inherit; background: #1c1c1a; border: 1px solid #555; padding: 3px 6px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: #D2462B; }
+  .grid { display: grid; grid-template-columns: repeat(3, max-content); gap: 22px 26px; padding: 14px; }
+  figure { margin: 0; }
+  figcaption { font: 600 12px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; opacity: .75; margin-bottom: 6px; }
+  canvas { display: block; }
+  .disk { padding: 0 0 0; background: #222224; }
+  .row2 { display: flex; gap: 26px; padding: 0 14px 14px; align-items: flex-start; }
+  #info { padding: 0 14px 14px; font: 12px "IBM Plex Mono", monospace; white-space: pre-wrap; opacity: .85; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="grid" id="grid"></div>
+<div class="row2" id="row2"></div>
+<div id="info"></div>
+<!-- ?screen: the consumption view (screen.js) in a true 16:9 host, as on the Mac's glass -->
+<div id="screenHost" style="position:relative;width:1000px;height:562px;background:#0d0e0c;margin:14px;display:none"></div>
+<script src="../slip.js"></script>
+<script src="../disk-label.js"></script>
+<script src="../screen.js"></script>
+<script>
+(async function () {
+  "use strict";
+  var q = new URLSearchParams(location.search), scale = +(q.get("scale") || 0.42);
+  var root = new URL("../", location.href);
+  var src = await (await fetch(new URL("edition.js", root), { cache: "no-store" })).text();
+  var block = src.slice(src.indexOf("/* MAG-SOURCES:BEGIN"), src.indexOf("/* MAG-SOURCES:END */"));
+  (0, eval)(block);
+  var edUrl = new URL(q.get("edition") || "handoff/editions/2026-12-21-issue-02.json", root);
+  var data = await (await fetch(edUrl, { cache: "no-store" })).json();
+  var extra = await fetch(new URL("local-additions.json", root), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  if (extra && Array.isArray(extra.videos)) {
+    var hv = data.human_achievement_and_nature = data.human_achievement_and_nature || {};
+    var vids = Array.isArray(hv.videos) ? hv.videos : [];
+    var have = new Set(vids.map(function (v) { return v.embed_id; }).filter(Boolean));
+    hv.videos = vids.concat(extra.videos.filter(function (v) { return v && !have.has(v.embed_id); }));
+  }
+  var editionBase = new URL("../", edUrl);
+  var items = MagSources.buildScreenItems(data, { assetUrl: function (p) { return p ? new URL(p, editionBase).href : ""; } }).items;
+  items.push({ id: "T-long", kind: "article", group: "read", type: "READ", label: "Very Long Headline Test",
+    title: "A deliberately very long headline written to test the labels: it keeps going well past the point where any sensible sub-editor would have cut it, so that wrapping, shrinking and the ellipsis are all exercised",
+    creator: "Test Author", publisher: "Example Gazette", url: "https://example.com/very-long-headline", youtube: "", src: "", poster: "", duration: "", minutes: 17,
+    description: "A synthetic item: the headline alone should push the still off the label and then ask for the magnified view.", sourceId: "" });
+  items.push({ id: "T-huge", kind: "video", group: "watch", type: "VIDEO", label: "Huge Headline Test",
+    title: "An absurdly long synthetic headline, the kind a feed sometimes delivers when a title field carries a whole paragraph: it names the speaker, the venue, the occasion, the date, three subjects and a subtitle, then keeps adding clauses about what the talk covers, who introduced it and why it matters, well beyond anything a disk label or a sub-editor could ever print at a readable size, so the label has to cut it and offer the magnified view instead",
+    creator: "Test Channel", publisher: "YouTube", url: "https://www.youtube.com/watch?v=AVPQb9Gk4Ms", youtube: "AVPQb9Gk4Ms", src: "", poster: "", duration: "1:02:03", minutes: 62,
+    description: "A synthetic item to exercise the overflow flag.", sourceId: "" });
+  items.push({ id: "T-noimg", kind: "video", group: "watch", type: "VIDEO", label: "Missing Thumbnail",
+    title: "A video whose thumbnail cannot be loaded", creator: "Nobody in Particular", publisher: "YouTube", url: "https://www.youtube.com/watch?v=zzzzzzzzzzz",
+    youtube: "zzzzzzzzzzz", src: "", poster: "", duration: "12:03", minutes: 13, description: "", sourceId: "" });
+  DeskSlip.setEdition(data, extra && extra.videos);
+
+  var MODES = ["a", "b", "c", "d", "e", "f"], NAMES = { a: "A · Face-on", b: "B · Archive", c: "C · Film", d: "D · Editorial (default)", e: "E · Type only", f: "F · Browse by touch (front = D)" };
+  var HI = DiskLabel.SIZES.hi, LO = DiskLabel.SIZES.lo;
+  var grid = document.getElementById("grid"), row2 = document.getElementById("row2"), canv = {};
+  function fig(parent, cap, w, h, s) {
+    var f = document.createElement("figure"), c = document.createElement("figcaption"), cv = document.createElement("canvas");
+    cv.width = w; cv.height = h; cv.style.width = Math.round(w * s) + "px"; cv.style.height = Math.round(h * s) + "px";
+    c.textContent = cap; f.appendChild(c); f.appendChild(cv); parent.appendChild(f); return cv;
+  }
+  MODES.forEach(function (m) { canv[m] = fig(grid, NAMES[m] + " — " + HI.w + "×" + HI.h, HI.w, HI.h, scale); });
+  canv.glance = fig(row2, "Rear disk (lo, glance) — " + LO.w + "×" + LO.h, LO.w, LO.h, scale * HI.w / LO.w * 0.5);
+  canv.tab = fig(row2, "F neighbour (lo, tab)", LO.w, LO.h, scale * HI.w / LO.w * 0.5);
+  canv.mag = fig(row2, "Magnified label view (1600×1000)", 1600, 1000, scale * 0.75);
+  var fbBox = document.createElement("figure"); var fbc = document.createElement("figcaption"); fbc.textContent = "Non-3D fallback (DiskLabel.mountFallback)";
+  var fb = document.createElement("div"); fbBox.appendChild(fbc); fbBox.appendChild(fb); row2.appendChild(fbBox);
+
+  var cur = 0, infos = {};
+  function paint(i, onlyIfSame) {
+    var it = items[i], o = { index: i + 1, total: items.length }, times = {};
+    MODES.forEach(function (m) {
+      var ctx = canv[m].getContext("2d");
+      var inf = DiskLabel.draw(ctx, it, m, { index: o.index, total: o.total, onlate: function () { if (cur === i) paint(i, true); } });
+      infos[m] = inf; times[m] = inf.ms;
+    });
+    times.glance = DiskLabel.draw(canv.glance.getContext("2d"), it, "d", { index: o.index, total: o.total, variant: "glance" }).ms;
+    times.tab = DiskLabel.draw(canv.tab.getContext("2d"), it, "f", { index: o.index, total: o.total, variant: "tab" }).ms;
+    DiskLabel.drawMagnified(canv.mag.getContext("2d"), it, o);
+    DiskLabel.mountFallback(fb, it, "d", o);
+    document.getElementById("info").textContent = JSON.stringify({ i: i, id: it.id, kind: it.kind, ms: times,
+      overflow: MODES.map(function (m) { return m + ":" + (infos[m].overflow ? "O" : "-") + (infos[m].more ? "+" : "") + (infos[m].pending ? "…" : ""); }).join(" "),
+      summary: DiskLabel.summaryText(it, o), full: infos.d.full }, null, 1);
+    return { times: times, infos: infos };
+  }
+  function select(i) {
+    cur = (i + items.length) % items.length;
+    Array.prototype.forEach.call(document.querySelectorAll(".bar button"), function (bt, k) { bt.setAttribute("aria-pressed", k === cur ? "true" : "false"); });
+    return paint(cur);
+  }
+  items.forEach(function (it, i) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = i + " " + it.kind + " " + (it.label || "").slice(0, 18);
+    b.addEventListener("click", function () { select(i); }); document.getElementById("bar").appendChild(b);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") select(cur + 1); if (e.key === "ArrowLeft") select(cur - 1); });
+  window.preview = { select: select, items: items, canvases: canv,
+    jpeg: function (m) { return canv[m].toDataURL("image/jpeg", 0.9); },
+    find: function (id) { return items.findIndex(function (x) { return x.id === id; }); },
+    // Draw timings with the raster flushed (getImageData of one pixel), per mode, over all items.
+    // deferred: pass an onlate (as DiskLabel.Pool does) so new picture crops run after the draw.
+    bench: function (reps, deferred) {
+      reps = reps || 1;
+      var out = {}, cv = document.createElement("canvas"); cv.width = HI.w; cv.height = HI.h;
+      var lo = document.createElement("canvas"); lo.width = LO.w; lo.height = LO.h;
+      MODES.concat(["glance"]).forEach(function (m) {
+        var ctx = (m === "glance" ? lo : cv).getContext("2d");
+        var ts = [], js = [];
+        for (var r = 0; r < reps; r++) items.forEach(function (it, i) {
+          var t0 = performance.now();
+          var inf = DiskLabel.draw(ctx, it, m === "glance" ? "d" : m, { index: i + 1, total: items.length, variant: m === "glance" ? "glance" : "full", onlate: deferred ? function () {} : undefined });
+          ctx.getImageData(0, 0, 1, 1);
+          ts.push(performance.now() - t0); js.push(inf.ms);
+        });
+        ts.sort(function (a, b) { return a - b; }); js.sort(function (a, b) { return a - b; });
+        out[m] = { median: +ts[ts.length >> 1].toFixed(2), p90: +ts[Math.floor(ts.length * 0.9)].toFixed(2), max: +ts[ts.length - 1].toFixed(2), jsMedian: +js[js.length >> 1].toFixed(2) };
+      });
+      return out;
+    },
+    // Mount the consumption view for item i in the 16:9 host (the labels are hidden).
+    mountScreen: function (i, o) {
+      var host = document.getElementById("screenHost");
+      document.getElementById("grid").style.display = "none"; document.getElementById("row2").style.display = "none"; document.getElementById("bar").style.display = "none"; document.getElementById("info").style.display = "none";
+      host.style.display = "block";
+      if (window.__ctl) { try { window.__ctl.dispose(); } catch (_) {} }
+      var st = [];
+      window.__ctl = MacScreen.mount(host, items[i], Object.assign({ onStatus: function (x) { st.push(x.state + ": " + x.reason); }, onExpandRequest: function () {} }, o || {}));
+      window.__st = st;
+      return items[i].id;
+    },
+    pictures: function () { return Promise.all(items.map(function (it) { return DeskSlip.picture.load(it); })); } };
+  var start = q.get("id") ? Math.max(0, window.preview.find(q.get("id"))) : +(q.get("i") || 0);
+  await document.fonts.ready;
+  select(start);
+  window.MagBook = window.MagDesk = { ready: true };   // lets the headless driver start right away
+})();
+</script>
+</body>
+</html>

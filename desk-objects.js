@@ -323,7 +323,12 @@
     // ---- Feature layout (proportions of a real 90 x 94 mm disk) -----------
     const shutter = { x0: -0.24 * W, x1: 0.24 * W, z1: zF + 0.32 * L };
     const win = { x0: -0.053 * W, x1: 0.053 * W, z0: zF + 0.06 * L, z1: zF + 0.27 * L };
-    const label = { x0: -0.42 * W, x1: 0.42 * W, z0: zF + 0.38 * L, z1: L / 2 - 0.036 * L };
+    // Label: the printable adhesive label (70 x 54 mm on a 90 x 94 mm disk), sitting in a recess
+    // 0.8 mm larger all round, below the shutter (which ends 30 mm from the front edge). Sizes are
+    // in millimetres of the real disk (mm = W / 90), so the label keeps its true 70:54 aspect.
+    const mm = W / 90;
+    const label = { x0: -35 * mm, x1: 35 * mm, z0: zF + 36.5 * mm, z1: zF + 90.5 * mm };
+    const recess = { x0: label.x0 - 0.8 * mm, x1: label.x1 + 0.8 * mm, z0: label.z0 - 0.8 * mm, z1: Math.min(label.z1 + 0.8 * mm, L / 2 - c - 0.4 * mm) };
     const hub = { x: 0, z: 0, r: 0.1375 * W, t: 0.0005, segs: 48 };
     const spindle = { x0: -0.025 * W, x1: 0.025 * W, z0: -0.025 * W, z1: 0.025 * W };
     const pin = { x0: 0.052 * W, x1: 0.074 * W, z0: 0.02 * W, z1: 0.05 * W };
@@ -363,12 +368,14 @@
 
     // ---- Caps (flat faces) with holes for recesses -----------------------
     const capPoly = outline.map((ol) => [ol.p[0] - c * ol.n[0], ol.p[1] - c * ol.n[1]]);
-    emitCap(b, 'shell', subtractRects(capPoly, [label, win]), H, true);
+    emitCap(b, 'shell', subtractRects(capPoly, [recess, win]), H, true);
     emitCap(b, 'shell', subtractRects(capPoly, [win, wp, hd]), -H, false);
 
-    // Label recess: shell walls + label floor carrying the label UVs.
+    // Label recess: shell walls + a plastic margin ring on its floor + the label (same plane, no
+    // overlap) carrying the label UVs, which cover exactly the printable label.
     const yLabel = H - o.labelInset;
-    emitRectWalls(b, 'shell', label, yLabel, H);
+    emitRectWalls(b, 'shell', recess, yLabel, H);
+    emitCap(b, 'shell', subtractRects(rectPoly(recess), [label]), yLabel, true);
     emitCap(b, 'label', [rectPoly(label)], yLabel, true, (p) => [
       (p[0] - label.x0) / (label.x1 - label.x0),
       (p[2] - label.z0) / (label.z1 - label.z0),
@@ -445,7 +452,9 @@
 
     const mesh = b.build();
     mesh.dims = { width: W, length: L, thickness: T };
-    mesh.label = { x0: label.x0, x1: label.x1, z0: label.z0, z1: label.z1, y: yLabel };
+    mesh.label = { x0: label.x0, x1: label.x1, z0: label.z0, z1: label.z1, y: yLabel,
+      mm: { w: 70, h: 54 }, aspect: 70 / 54,
+      recess: { x0: recess.x0, x1: recess.x1, z0: recess.z0, z1: recess.z1, depth: o.labelInset } };
     return mesh;
   }
 
@@ -786,6 +795,19 @@
     rect(cell) {
       const [ox, oy] = this._origin(cell);
       return [ox / this.width, oy / this.height, (ox + this.cellW) / this.width, (oy + this.cellH) / this.height];
+    }
+
+    /**
+     * Copies a ready-made label (e.g. a DiskLabel canvas) into a cell, scaled to the cell.
+     * Used for low-resolution typeset labels on the rear disks (DiskLabel.Pool does this itself).
+     */
+    put(cell, source) {
+      const [ox, oy] = this._origin(cell);
+      this.ctx.save();
+      this.ctx.imageSmoothingQuality = 'high';
+      this.ctx.drawImage(source, ox, oy, this.cellW, this.cellH);
+      this.ctx.restore();
+      this.version++;
     }
 
     /** Resets a cell to bare disk plastic (no tape). */

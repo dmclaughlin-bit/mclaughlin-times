@@ -370,29 +370,37 @@
     var where = platform && who !== platform ? platform : creator && publisher && creator !== publisher ? publisher : "";
 
     // Description: the item's own notes first, then the story built on it.
-    var parts = [], from = [];
-    function take(sn, src) {
-      if (!sn || echoes(sn, title) || parts.some(function (p) { return similar(p, sn); })) return false;
-      parts.push(sn); from.push(src); return true;
-    }
     var own = L.notes.slice();
     if (str(item.description) && !own.some(function (n) { return str(n.text) === str(item.description); })) own.push({ text: item.description, from: "item.description" });
     // The fuller note leads.
     own.sort(function (a, b) { return words(cleanNote(b.text).join(" ")) - words(cleanNote(a.text).join(" ")); });
-    own.forEach(function (n) { cleanNote(n.text).forEach(function (sn) { if (words(parts.join(" ")) < 30) take(sn, n.from); }); });
     var stories = L.stories.slice().sort(function (a, b) { return (b.role === "primary") - (a.role === "primary"); });
     var lead = stories.filter(function (l) { return l.role === "primary" || l.sole; })[0];
-    var cited = null;
-    if (lead && stories.length === 1 && lead.story.deck) {
-      sentences(lead.story.deck).forEach(function (sn) {
-        sn = sn.trim();
-        if (words(parts.join(" ") + " " + sn) <= 44) take(sn, lead.story.where);
-      });
-    } else if (stories.length) {
-      cited = stories.slice(0, 2).map(function (l) { return l.story; });
+    var useDeck = !!(lead && stories.length === 1 && lead.story.deck);
+    var cited = !useDeck && stories.length ? stories.slice(0, 2).map(function (l) { return l.story; }) : null;
+    // ownMax: words of the item's own notes; totalMax: with the story's deck (same rules, longer
+    // budgets for the type-only label's synopsis and the magnified label view).
+    function gather(ownMax, totalMax) {
+      var parts = [], from = [];
+      function take(sn, src) {
+        if (!sn || echoes(sn, title) || parts.some(function (p) { return similar(p, sn); })) return false;
+        parts.push(sn); from.push(src); return true;
+      }
+      own.forEach(function (n) { cleanNote(n.text).forEach(function (sn) { if (words(parts.join(" ")) < ownMax) take(sn, n.from); }); });
+      var nOwn = parts.length;
+      if (useDeck) {
+        sentences(lead.story.deck).forEach(function (sn) {
+          sn = sn.trim();
+          if (words(parts.join(" ") + " " + sn) <= totalMax) take(sn, lead.story.where);
+        });
+      }
+      return { parts: parts, from: from, own: parts.slice(0, nOwn).join(" ") };
     }
+    var g = gather(30, 44), parts = g.parts, from = g.from;
     var description = parts.join(" ");
     if (words(description) > 44) description = clip(description, 42);
+    var gl = gather(80, 110), synopsis = gl.parts.join(" ");
+    if (words(synopsis) > 110) synopsis = clip(synopsis, 108);
     var inIssue = stories.length ? { headline: stories[0].story.headline, section: stories[0].story.section, count: stories.length } : null;
     // A source the magazine cites but describes only in passing: say where it is used.
     var citedLine = "";
@@ -415,10 +423,32 @@
       description: typo(description), descriptionFrom: from,
       cited: typo(citedLine), inIssue: inIssue,
       still: stillUrl(item), stillCredit: stillCredit(item, who),
+      // Added for the on-disk labels (disk-label.js) and the screen:
+      //   source        who made it, for the label's TYPE / SOURCE / TIME line (creator before platform)
+      //   synopsis      a fuller version of description (≤ ~110 words, same provenance rules)
+      //   synopsisFrom  where each synopsis sentence came from
+      //   descriptionOwn only the item's own notes (never the deck of a magazine story built on it):
+      //                 what the screen may show beside the original source
+      //   credits       short provenance lines (still, address, where this issue uses it)
+      source: "",
+      synopsis: typo(synopsis), synopsisFrom: gl.from,
+      descriptionOwn: typo(words(g.own) > 44 ? clip(g.own, 42) : g.own),
+      credits: [],
     };
+    b.source = labelSource(b);
+    b.credits = [b.stillCredit, site ? "Source \u00b7 " + site : "",
+      inIssue ? "In this issue \u00b7 " + inIssue.section + (inIssue.count > 1 ? " (" + inIssue.count + " stories)" : "") : ""].filter(Boolean);
     briefCache.set(key, b);
     if (briefCache.size > 200) briefCache.delete(briefCache.keys().next().value);
     return b;
+  }
+  // The SOURCE on a disk label: the maker of a video (not "YouTube"), the publisher of an article,
+  // the account of a post.
+  function labelSource(b) {
+    if (b.kind === "x" || b.kind === "instagram") return b.handle || b.who || b.site;
+    if (b.kind === "article") return b.publisher || b.site || b.who;
+    var w = b.creator && !/^(YouTube|X|Instagram|Vimeo|TikTok)$/i.test(b.creator) ? b.creator : "";
+    return w || (b.publisher && !/^(YouTube|X|Instagram|Vimeo|TikTok)$/i.test(b.publisher) ? b.publisher : "") || b.who || b.site;
   }
   function stillCredit(item, who) {
     if (httpUrl(item.poster, location.href)) return "Still \u00b7 " + (who || "source");
@@ -1055,6 +1085,14 @@
     meta: meta,
     fillFallback: fillFallback,
     stillUrl: stillUrl,
+    // Pictures, shared with disk-label.js (one cache for every printed face):
+    //   state(item) → undefined (not loaded yet) | null (none / unusable) | raw {img, crop, aspect, url}
+    //   load(item)  → Promise<raw|null>   (cached, de-duplicated, CORS-clean or null)
+    //   cut(raw, w, h, 'mono'|'color', focusY) → canvas (cached, paper-toned for 'mono')
+    //   hasCut(raw, w, h, tone) → is that crop already processed (cheap to draw now)?
+    picture: { state: rawState, load: getRaw, cut: cut,
+      hasCut: function (r, w, h, tone) { return !!r && cuts.has(r.url + "|" + w + "x" + h + "|" + tone); } },
+    whenFonts: whenFonts,
     _fixThe: fixThe, _cleanNote: cleanNote,
   };
   Object.defineProperty(api, "version", { get: function () { return legacy.version; }, enumerable: true });

@@ -185,19 +185,42 @@
   border: 1px solid var(--ms-ink);
 }
 
-/* ---------- X / Instagram posts (paper ground) ---------- */
-.mac-screen .ms-post-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: calc(var(--ms-safe-y) + 2px) calc(var(--ms-safe-x) + 6px) 12px;
-  border-bottom: 1px solid var(--ms-rule);
+/* ---------- X / Instagram posts (paper ground) ----------
+   16:9: the post's details and the direct-source action in a left column, the official embed in
+   a scrolling right column (zoomed to fit its width by screen.js, never wider). */
+.mac-screen.ms-post {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
-.mac-screen .ms-post-head-l { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mac-screen .ms-post-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: calc(var(--ms-safe-y) + 10px) 26px calc(var(--ms-safe-y) + 8px) calc(var(--ms-safe-x) + 6px);
+  border-right: 1px solid var(--ms-rule);
+}
+.mac-screen .ms-post-head-l { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+.mac-screen .ms-post-who { font-family: var(--ms-serif); font-size: 32px; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.mac-screen .ms-post-handle { font-family: var(--ms-sans); font-size: 20px; font-weight: 600; letter-spacing: 0.02em; color: var(--ms-maritime); overflow-wrap: anywhere; }
+.mac-screen .ms-post-date { font-size: 18px; opacity: 0.8; }
+.mac-screen .ms-post-open { margin-top: auto; max-width: 100%; white-space: normal; text-align: center; }
+.mac-screen .ms-post-head .ms-note { font-size: 15px; }
+.mac-screen .ms-post-col { position: relative; min-width: 0; min-height: 0; display: flex; }
+.mac-screen .ms-more {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 26px 0 calc(var(--ms-safe-y) + 2px);
+  text-align: center;
+  font-family: var(--ms-mono); font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase;
+  background: linear-gradient(to top, var(--ms-paper) 55%, rgba(245, 242, 235, 0));
+  pointer-events: none; opacity: 0;
+}
+.mac-screen .ms-more.is-on { opacity: 0.9; }
 .mac-screen .ms-post-scroll {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -208,14 +231,18 @@
 }
 .mac-screen .ms-post-scroll::-webkit-scrollbar { display: none; }
 .mac-screen .ms-embed {
-  /* The platforms' embeds are ~550 px wide with ~15 px type; zoom them so they read at CRT scale. */
+  /* The platforms' embeds are ~550 px wide with ~15 px type; zoomed to the column (screen.js sets
+     --ms-embed-zoom from the column width, 0.6–1.25) so they read at CRT scale without overflow. */
   zoom: var(--ms-embed-zoom);
   display: flex;
   justify-content: center;
-  padding: 12px 10px calc(var(--ms-safe-y) + 12px);
+  padding: calc(var(--ms-safe-y) / 1.25) 12px calc(var(--ms-safe-y) + 40px);
   min-height: 40px;
+  max-width: 100%;
+  overflow-x: hidden;
 }
-.mac-screen .ms-embed > * { margin: 0 auto !important; max-width: 100%; }
+.mac-screen .ms-embed > * { margin: 0 auto !important; max-width: 100% !important; min-width: 0 !important; }
+.mac-screen .ms-embed iframe { max-width: 100% !important; }
 .mac-screen .ms-embed .twitter-tweet,
 .mac-screen .ms-embed .instagram-media { font-family: var(--ms-sans); font-size: 15px; }
 .mac-screen .ms-loading {
@@ -228,7 +255,7 @@
   opacity: 0.7;
 }
 .mac-screen .ms-fallback {
-  margin: 34px 44px 40px;
+  margin: calc(var(--ms-safe-y) + 10px) calc(var(--ms-safe-x) + 4px) calc(var(--ms-safe-y) + 10px) 30px;
   padding: 34px 38px 36px;
   display: flex;
   flex-direction: column;
@@ -281,6 +308,12 @@
   text-overflow: ellipsis;
 }
 .mac-screen .ms-vhead-by { flex: none; max-width: 36%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.75; font-size: 16px; }
+.mac-screen .ms-vhead-src {
+  flex: none; pointer-events: auto;
+  font-family: var(--ms-sans); font-size: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  text-decoration: none; padding: 6px 10px; border: 1px solid rgba(245, 242, 235, 0.5);
+}
+.mac-screen .ms-vhead-src:hover { background: rgba(245, 242, 235, 0.12); border-color: var(--ms-paper); }
 .mac-screen .ms-stage {
   position: absolute;
   inset: 0;
@@ -291,12 +324,13 @@
 }
 /* Contained frame: 16:9 for long videos, 9:16 (letterboxed, nothing cropped) for Shorts. */
 .mac-screen .ms-frame {
+  --ms-ar: 1.7778;   /* 16:9; a film sets its file's own ratio, Shorts are 9:16 */
   position: relative;
-  aspect-ratio: 16 / 9;
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: var(--ms-ar);
+  width: min(100cqw, calc(100cqh * var(--ms-ar)));
   background: #000;
 }
-.mac-screen.ms-short .ms-frame { aspect-ratio: 9 / 16; width: min(100cqw, calc(100cqh * 9 / 16)); }
+.mac-screen.ms-short .ms-frame { --ms-ar: 0.5625; }
 .mac-screen .ms-frame iframe,
 .mac-screen .ms-frame video,
 .mac-screen .ms-frame > div {
@@ -331,6 +365,14 @@
 }
 .mac-screen .ms-bigplay svg { width: 64px; height: 64px; }
 .mac-screen .ms-bigplay:hover { background: var(--ms-maritime); }
+/* Beside a protected player: an inline button in the title band (left pillar for Shorts). */
+.mac-screen .ms-bigplay--inline {
+  position: static; transform: none; flex: none; flex-direction: row; gap: 10px;
+  width: auto; height: 48px; padding: 0 18px; pointer-events: auto;
+  color: var(--ms-ink); background: var(--ms-paper); border-color: var(--ms-paper);
+}
+.mac-screen .ms-bigplay--inline svg { width: 24px; height: 24px; }
+.mac-screen .ms-bigplay--inline:hover { color: var(--ms-paper); background: var(--ms-vermilion); border-color: var(--ms-vermilion); }
 .mac-screen .ms-vmsg {
   position: absolute;
   inset: 0;
@@ -458,6 +500,53 @@
 .mac-screen.ms-video .ms-range:focus-visible { background-color: transparent; outline-offset: 2px; }
 
 .mac-screen.is-expanded .ms-btn--expand { color: var(--ms-ink); background: var(--ms-paper); }
+
+/* A provider's player (YouTube): title band, player and controls stacked; nothing covers the
+   iframe, so the bar and band never hide (there is nothing under them to reveal). */
+.mac-screen.ms-protected {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head" "stage" "bar";
+}
+.mac-screen.ms-protected .ms-vhead { grid-area: head; position: relative; min-height: 0; padding-bottom: 10px; }
+.mac-screen.ms-protected .ms-stage { grid-area: stage; position: relative; inset: auto; min-height: 0; }
+.mac-screen.ms-protected .ms-bar { grid-area: bar; position: relative; left: auto; right: auto; bottom: auto; margin: 0 var(--ms-safe-x) var(--ms-safe-y); background: transparent; }
+.mac-screen.ms-protected::after { display: none; }
+.mac-screen.ms-protected.ms-idle .ms-bar,
+.mac-screen.ms-protected.ms-idle .ms-vhead { opacity: 1; pointer-events: auto; }
+.mac-screen.ms-protected .ms-vhead { pointer-events: auto; }
+
+/* Vertical video (Shorts, portrait films): pillarboxed at full height; the title in the left
+   pillar, the controls in the right one, so nothing sits on the picture. */
+.mac-screen.ms-video.ms-short {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "head stage bar";
+}
+.mac-screen.ms-short .ms-stage { grid-area: stage; position: relative; inset: auto; height: 100%; aspect-ratio: 9 / 16; container-type: size; }
+.mac-screen.ms-short .ms-vhead {
+  grid-area: head; position: relative; align-self: stretch;
+  flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 12px;
+  padding: calc(var(--ms-safe-y) + 8px) 22px var(--ms-safe-y) calc(var(--ms-safe-x) + 6px);
+  pointer-events: auto;
+}
+.mac-screen.ms-short .ms-vhead-title { white-space: normal; font-size: 28px; line-height: 1.15; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+.mac-screen.ms-short .ms-vhead-by { max-width: 100%; white-space: normal; }
+.mac-screen.ms-short .ms-bar {
+  grid-area: bar; position: relative; left: auto; right: auto; bottom: auto; align-self: end;
+  margin: 0 var(--ms-safe-x) var(--ms-safe-y) 18px; padding: 8px 10px; background: transparent;
+}
+.mac-screen.ms-short .ms-btnrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mac-screen.ms-short .ms-btn { min-width: 0; }
+.mac-screen.ms-short .ms-spacer { display: none; }
+.mac-screen.ms-short .ms-range--vol { grid-column: span 2; width: auto; }
+.mac-screen.ms-short .ms-btn--expand { letter-spacing: 0.04em; font-size: 16px; padding: 0 4px; }
+.mac-screen.ms-short::after { display: none; }
+.mac-screen.ms-short.ms-idle .ms-bar,
+.mac-screen.ms-short.ms-idle .ms-vhead { opacity: 1; pointer-events: auto; }
 
 /* Fullscreen: our wrapper (player + controls) fills the screen. */
 .mac-screen:fullscreen { width: 100vw; height: 100vh; }

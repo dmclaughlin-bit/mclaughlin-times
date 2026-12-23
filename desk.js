@@ -149,6 +149,11 @@
   let model = null, prog = {}, quad = null, floppy = null, holder = null, magMesh = null;
   let coverTex = null, coverFrame = -1, coverFallback = null;
   let atlas = null, atlasTex = null, atlasVersion = -1;
+  // On-disk labels (disk-label.js): a few high-resolution canvases for the front disk and its
+  // neighbours, one atlas of small labels for the rest. Each GL texture is re-uploaded only when its
+  // canvas's version changes.
+  let labels = null;
+  const labelTex = new Map();        // pool texture name ('hi0'…, 'lo') → { t, v }
   const disks = new Map();          // item id → disk (pooled: only the shown window has one)
   const cells = [];                 // atlas cell → item id (least recently used are recycled)
   const load = { s: 0, dir: 0, id: null };          // drive: 0 presented … 1 fully inserted
@@ -415,7 +420,25 @@
     return S;
   }
 
-  /* ---------- Tape labels ---------- */
+  /* ---------- On-disk labels ---------- */
+  // The front disk (the selection) and the next ones in the queue get full-resolution labels; the
+  // rest get small ones. The label printed on a disk always belongs to that disk's own item.
+  function labelFor(d) {
+    if (!labels || !d.item) return null;
+    const N = items.length, idx = items.indexOf(d.item);
+    const sel = curItem(), front = sel && d.id === sel.id;
+    const near = front || (d.id === load.id && busy()) || Math.abs(d.pos) < 2.5;
+    const r = labels.request(d.item, discovery, near ? "hi" : "lo", { index: idx + 1, total: N, variant: front || discovery !== "f" ? undefined : (near ? "glance" : "tab") });
+    if (!r) return null;
+    d.labelId = r.id;
+    if (front) d.labelMore = r.more || r.overflow;
+    let e = labelTex.get(r.tex);
+    if (!e) { e = { t: texture(true), v: -1 }; labelTex.set(r.tex, e); }
+    if (e.v !== r.version) { upload(e.t, r.canvas, true); e.v = r.version; }
+    return { t: e.t, rect: r.rect };
+  }
+
+  /* ---------- Tape labels (fallback until disk-label.js loads) ---------- */
   function cellFor(it) {
     if (!atlas || !it) return -1;
     let c = cells.indexOf(it.id);
@@ -791,7 +814,12 @@
       setSurface(u, PLASTIC); drawPart(floppy, "shell");
       setSurface(u, METAL); drawPart(floppy, "shutter"); drawPart(floppy, "hub");
       setSurface(u, { color: [0.03, 0.03, 0.035], rough: 0.6 }); drawPart(floppy, "detail");
-      if (atlas && d.cell >= 0) {
+      const L = labelFor(d);
+      if (L) {
+        gl.bindTexture(gl.TEXTURE_2D, L.t);
+        setSurface(u, { mode: 2, rect: L.rect, rough: 0.72, spec: 0.03 });
+        drawPart(floppy, "label");
+      } else if (atlas && d.cell >= 0) {
         gl.bindTexture(gl.TEXTURE_2D, atlasTex);
         setSurface(u, { mode: 2, rect: atlas.rect(d.cell), rough: 0.7, spec: 0.03 });
         drawPart(floppy, "label");
@@ -958,6 +986,10 @@
     floppy = meshVAO(window.DeskObjects.floppy({ width: DISK.w, length: DISK.l, thickness: DISK.t }));
     holder = meshVAO(window.DeskObjects.holder({}));
     atlas = new window.DeskObjects.LabelAtlas({ cells: 16, cellW: 512, cellH: 384 });
+    if (window.DiskLabel && window.DiskLabel.Pool) {
+      labels = new window.DiskLabel.Pool({ hi: 4, lo: 16 });
+      labels.onupdate = () => { dirty = true; kick(); };
+    }
     coverFallback = await loadImage("media/cover/great-basin.png");
     model = await loadModel().catch((e) => { console.warn("The keyboard and mouse didn't load:", e); return null; });
     // Original sources only (edition.js resolves them, after its own fetches: wait for them).
@@ -1547,6 +1579,12 @@
   window.MagDesk = {
     arrive, leave, select, activate, eject, setGroup, syncReader,
     get open() { return open; }, get ready() { return ready; }, get items() { return items.slice(); },
+    debug() {
+      const sel = curItem(), f = [...disks.values()].find((d) => !d.leaving && Math.round(d.pos) === 0 && !(sift.active && sift.active.d === d));
+      return { selectedId: sel ? sel.id : null, frontId: f ? f.id : null, frontLabelId: f ? f.labelId || null : null,
+        sifting: !!sift.active || sift.queue.length > 0, counter: countN.textContent, loadTargetId: sel ? sel.id : null,
+        loadId: load.id, mountedId: (hostEl.querySelector(".mac-screen") || {}).dataset ? hostEl.querySelector(".mac-screen")?.dataset.itemId || null : null, mode: discovery };
+    },
     get state() { return { cam: cam.mode, camT: cam.t, load: { ...load }, focus: view.to, focusT: view.t, power, cur, selectedId: curItem() && curItem().id, liveShown, expanded, disks: disks.size, reading, open, dpr }; },
   };
 })();
