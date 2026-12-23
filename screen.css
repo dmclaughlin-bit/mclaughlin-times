@@ -1,7 +1,10 @@
 /* screen.css: what shows on the Mac's CRT once an item is loaded (pairs with screen.js).
-   Everything is scoped under .mac-screen. The host is about 1000 x 770 px and is drawn small on
-   screen, so the type is deliberately big. Square corners, no shadows, no gradients except the
-   seek bar's progress fill. */
+   Everything is scoped under .mac-screen. The host is a true 16:9 area (about 1000 x 562 px,
+   mapped onto the glass by a homography) and is drawn small on screen, so the type is
+   deliberately big. Media are contained, never cropped or stretched. Interactive parts stay
+   inside a safe-area inset (--ms-safe-x/y, ~3%) clear of the CRT's rounded corners. Square
+   corners, no shadows; the only gradients are the seek bar's fill and the scrim behind the
+   controls over moving pictures. */
 
 .mac-screen {
   --ms-paper: #F5F2EB;
@@ -13,7 +16,9 @@
   --ms-sans: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --ms-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --ms-rule: rgba(18, 18, 16, 0.9);
-  --ms-embed-zoom: 1.4;
+  --ms-embed-zoom: 1.25;
+  --ms-safe-x: 34px;
+  --ms-safe-y: 22px;
 
   position: relative;
   box-sizing: border-box;
@@ -112,10 +117,19 @@
 .mac-screen .ms-card {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
   min-height: 100%;
-  padding: 52px 64px 44px;
+  padding: calc(var(--ms-safe-y) + 18px) calc(var(--ms-safe-x) + 26px) calc(var(--ms-safe-y) + 14px);
 }
+.mac-screen .ms-card-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.mac-screen .ms-card-foot-l { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mac-screen .ms-card-foot .ms-actions { margin-top: 0; padding-top: 0; flex: none; align-items: flex-end; }
 .mac-screen .ms-card-top {
   display: flex;
   align-items: center;
@@ -129,38 +143,39 @@
 .mac-screen .ms-headline {
   margin: 6px 0 0;
   font-family: var(--ms-serif);
-  font-size: 54px;
+  font-size: 50px;
   font-weight: 600;
   line-height: 1.06;
   letter-spacing: -0.012em;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
 .mac-screen .ms-byline { font-family: var(--ms-sans); font-size: 20px; font-weight: 500; letter-spacing: 0.04em; }
 .mac-screen .ms-deck {
   margin: 0;
-  font-size: 26px;
-  line-height: 1.4;
+  max-width: 34em;
+  font-size: 25px;
+  line-height: 1.38;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 .mac-screen .ms-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
-  padding: 14px 0;
+  padding: 10px 0;
   font-family: var(--ms-mono);
-  font-size: 20px;
+  font-size: 19px;
   border-top: 1px solid var(--ms-rule);
   border-bottom: 1px solid var(--ms-rule);
 }
 .mac-screen .ms-actions { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 8px; }
-.mac-screen .ms-note { margin: 0; font-family: var(--ms-sans); font-size: 17px; letter-spacing: 0.02em; opacity: 0.75; }
+.mac-screen .ms-note { margin: 0; font-family: var(--ms-sans); font-size: 15px; letter-spacing: 0.02em; line-height: 1.35; opacity: 0.75; max-width: 30em; }
 .mac-screen .ms-missing {
   padding: 22px 26px;
   font-family: var(--ms-sans);
@@ -177,7 +192,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 18px 28px 14px;
+  padding: calc(var(--ms-safe-y) + 2px) calc(var(--ms-safe-x) + 6px) 12px;
   border-bottom: 1px solid var(--ms-rule);
 }
 .mac-screen .ms-post-head-l { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -197,7 +212,7 @@
   zoom: var(--ms-embed-zoom);
   display: flex;
   justify-content: center;
-  padding: 14px 10px 24px;
+  padding: 12px 10px calc(var(--ms-safe-y) + 12px);
   min-height: 40px;
 }
 .mac-screen .ms-embed > * { margin: 0 auto !important; max-width: 100%; }
@@ -239,13 +254,20 @@
 .mac-screen.ms-video { color: var(--ms-paper); background: var(--ms-crt); }
 .mac-screen.ms-video :focus-visible { outline: 2px solid var(--ms-maritime); outline-offset: 0; border-color: var(--ms-paper); background-color: rgba(245, 242, 235, 0.16); }
 .mac-screen .ms-vhead {
-  flex: none;
+  /* A band across the top (it also masks the YouTube player's own title strip on pause); its
+     text stays inside the safe area. */
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 58px;
-  padding: 10px 24px;
-  border-bottom: 1px solid rgba(245, 242, 235, 0.22);
+  min-height: calc(var(--ms-safe-y) + 58px);
+  padding: calc(var(--ms-safe-y) + 4px) calc(var(--ms-safe-x) + 14px) 8px;
+  background: var(--ms-crt);
+  pointer-events: none;
 }
 .mac-screen .ms-vhead-title {
   min-width: 0;
@@ -260,9 +282,8 @@
 }
 .mac-screen .ms-vhead-by { flex: none; max-width: 36%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.75; font-size: 16px; }
 .mac-screen .ms-stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
   container-type: size;
@@ -288,6 +309,8 @@
   background: #000;
   object-fit: contain;
 }
+.mac-screen .ms-hit { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: transparent; }
+.mac-screen.ms-idle .ms-hit { cursor: none; }
 .mac-screen .ms-frame-poster { background-size: contain; background-position: center; background-repeat: no-repeat; }
 .mac-screen .ms-bigplay {
   position: absolute;
@@ -311,13 +334,13 @@
 .mac-screen .ms-vmsg {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 20px;
-  padding: 40px 64px;
+  gap: 18px;
+  padding: calc(var(--ms-safe-y) + 24px) calc(var(--ms-safe-x) + 40px);
   background: var(--ms-crt);
 }
 .mac-screen .ms-vmsg h2 { margin: 0; font-size: 46px; font-weight: 600; line-height: 1.1; }
@@ -326,18 +349,35 @@
 .mac-screen.ms-video .ms-cta:hover { color: var(--ms-paper); background: var(--ms-maritime); border-color: var(--ms-paper); }
 .mac-screen .ms-vloading { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--ms-mono); font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; pointer-events: none; }
 
-/* Control bar: below the player, outside the iframe. */
+/* Control bar: over the bottom of the picture, inside the safe area, outside the iframe. */
 .mac-screen .ms-bar {
-  flex: none;
+  position: absolute;
+  z-index: 5;
+  left: var(--ms-safe-x);
+  right: var(--ms-safe-x);
+  bottom: var(--ms-safe-y);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 18px 10px;
-  border-top: 1px solid rgba(245, 242, 235, 0.32);
-  background: var(--ms-crt);
+  gap: 2px;
+  padding: 4px 14px 8px;
+  background: rgba(13, 14, 12, 0.78);
 }
+.mac-screen.ms-video::after {
+  /* a soft scrim so the bar reads over bright pictures */
+  content: "";
+  position: absolute;
+  z-index: 4;
+  left: 0; right: 0; bottom: 0;
+  height: 34%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+.mac-screen.ms-video:has(.ms-vmsg)::after { display: none; }
+.mac-screen.ms-idle .ms-bar,
+.mac-screen.ms-idle .ms-vhead,
+.mac-screen.ms-idle::after { opacity: 0; pointer-events: none; }
 .mac-screen .ms-bar[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
-.mac-screen .ms-seekrow { display: flex; align-items: center; gap: 16px; min-height: 44px; }
+.mac-screen .ms-seekrow { display: flex; align-items: center; gap: 14px; min-height: 36px; }
 .mac-screen .ms-time { flex: none; font-family: var(--ms-mono); font-size: 20px; min-width: 4.6ch; text-align: center; font-variant-numeric: tabular-nums; }
 .mac-screen .ms-btnrow { display: flex; align-items: center; gap: 8px; }
 .mac-screen .ms-spacer { flex: 1 1 auto; }
@@ -347,9 +387,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 56px;
-  height: 52px;
-  padding: 0 12px;
+  min-width: 52px;
+  height: 46px;
+  padding: 0 10px;
   font-family: var(--ms-sans);
   font-size: 18px;
   font-weight: 600;
@@ -376,12 +416,12 @@
   appearance: none;
   flex: 1 1 auto;
   min-width: 0;
-  height: 44px;
+  height: 36px;
   background: transparent;
   cursor: pointer;
   touch-action: none;
 }
-.mac-screen .ms-range--vol { flex: none; width: 120px; }
+.mac-screen .ms-range--vol { flex: none; width: 104px; }
 .mac-screen .ms-range::-webkit-slider-runnable-track {
   height: 8px;
   border: 1px solid rgba(245, 242, 235, 0.6);
@@ -427,6 +467,7 @@
   .mac-screen .ms-btn,
   .mac-screen .ms-cta,
   .mac-screen .ms-bigplay { transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear; }
+  .mac-screen .ms-bar, .mac-screen .ms-vhead, .mac-screen.ms-video::after { transition: opacity 260ms ease; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mac-screen, .mac-screen * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

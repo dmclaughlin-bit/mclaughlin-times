@@ -203,7 +203,7 @@
   function fsEnabled() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
   function requestFs(node) {
     try {
-      if (node.requestFullscreen) return node.requestFullscreen();
+      if (node.requestFullscreen) { const p = node.requestFullscreen(); if (p && p.catch) p.catch(() => { /* refused (not allowed here) */ }); return p; }
       if (node.webkitRequestFullscreen) return node.webkitRequestFullscreen();
     } catch (_) { /* refused */ }
   }
@@ -270,8 +270,8 @@
       else if (filmSrc) api = mountFilm(filmSrc, kind === "short");
       else if (url) {
         // Hosted elsewhere (Aeon, Vimeo…): no player of ours can play it here, so say where it plays.
-        var host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch (e) { host = ""; }
-        api = mountVideoError("This video plays at " + (host || "its publisher"), "It is hosted on " + (host || "another site") + ", which the screen can\u2019t play directly. It opens in a new tab; your place here is kept.", url);
+        var siteName = domainOf(url);   // (not "host": that would shadow the mount host element)
+        api = mountVideoError("This video plays at " + (siteName || "its publisher"), "It is hosted on " + (siteName || "another site") + ", which the screen can\u2019t play directly. It opens in a new tab; your place here is kept.", url);
       }
       else api = mountVideoError("No playable video in this edition\u2019s feed", "The item has no valid YouTube id, local file or source link.", "");
     } else if (kind === "film") {
@@ -304,18 +304,21 @@
       if (creator) card.appendChild(el("div", "ms-byline", "By " + creator.replace(/^by\s+/i, "")));
       if (description) card.appendChild(el("p", "ms-deck", description));
 
+      // Foot: the meta and the note on the left, the call to action on the right (16:9 glass).
+      var foot = el("div", "ms-card-foot");
+      var footL = el("div", "ms-card-foot-l");
       var meta = el("div", "ms-meta");
       var mins = Math.round(Number(item.minutes) || 0);
       if (mins > 0) meta.appendChild(el("span", "", mins + " min read"));
       if (domain) meta.appendChild(el("span", "", domain));
-      if (meta.childNodes.length) card.appendChild(meta);
+      if (meta.childNodes.length) footL.appendChild(meta);
 
       var actions = el("div", "ms-actions");
       if (url) {
         var a = extLink(url, "Read at " + pub + " \u2197", "ms-cta");
         a.setAttribute("aria-label", "Read at " + pub + " (opens in a new tab)");
         actions.appendChild(a);
-        actions.appendChild(el("p", "ms-note", "Opens the publisher\u2019s page in a new tab. Your place on the Mac is kept."));
+        footL.appendChild(el("p", "ms-note", "Opens the publisher\u2019s page in a new tab. Your place on the Mac is kept."));
         status("ready", "source card");
       } else {
         var miss = el("div", "ms-missing", "Source link missing from this edition\u2019s feed");
@@ -323,7 +326,9 @@
         actions.appendChild(miss);
         status("missing", "item.url is empty or not http(s)");
       }
-      card.appendChild(actions);
+      foot.appendChild(footL);
+      foot.appendChild(actions);
+      card.appendChild(foot);
       root.appendChild(card);
       return {};
     }
@@ -513,7 +518,15 @@
       var stage = el("div", "ms-stage");
       var frame = el("div", "ms-frame");
       stage.appendChild(frame);
-      root.appendChild(stage);
+      // A transparent layer over the picture: it takes clicks (play/pause) and pointer movement
+      // (wakes the hidden controls) that the YouTube iframe would otherwise swallow. Mouse
+      // convenience only; the same actions are real buttons in the control bar.
+      var hit = el("div", "ms-hit");
+      hit.setAttribute("aria-hidden", "true");
+      on(hit, "click", function () { ctl.toggle(); });
+      on(hit, "dblclick", function () { if (fsEnabled()) { if (fsElement() === root) exitFs(); else requestFs(root); } });
+      stage.appendChild(hit);
+      root.insertBefore(stage, head);
       return { stage: stage, frame: frame };
     }
 
@@ -631,6 +644,25 @@
       on(root, "fullscreenchange", update);
       on(root, "webkitfullscreenchange", update);
 
+      // Controls sit over the picture inside the glass's safe area and fade out while playing;
+      // any pointer movement, focus or forwarded key brings them back.
+      var idleTimer = 0;
+      function wake() {
+        root.classList.remove("ms-idle");
+        clearTimeout(idleTimer);
+        idleTimer = later(goIdle, 2800);
+      }
+      function goIdle() {
+        var a = document.activeElement;
+        if (!ad.isReady() || ad.isPaused() || scrubbing) return;
+        if (a && a !== document.body && root.contains(a) && a.closest && a.closest(".ms-bar")) { idleTimer = later(goIdle, 2800); return; }
+        root.classList.add("ms-idle");
+      }
+      on(root, "pointermove", wake);
+      on(root, "pointerdown", wake);
+      on(root, "focusin", wake);
+      wake();
+
       function toggleMute() { ad.setMuted(!ad.isMuted()); if (!ad.isMuted() && ad.volume() === 0) ad.setVolume(60); later(update, 40); update(); }
       function toggleCC() { if (bCC.hidden) return false; ad.setCC(!ad.ccOn()); later(update, 60); update(); return true; }
       function toggleFs() {
@@ -645,6 +677,7 @@
         var ready = ad.isReady();
         bar.setAttribute("aria-disabled", ready ? "false" : "true");
         var paused = ad.isPaused();
+        if (paused && root.classList.contains("ms-idle")) root.classList.remove("ms-idle");
         bPlay.setAttribute("aria-label", paused ? "Play" : "Pause");
         setIcon(bPlay, paused ? "play" : "pause");
         var d = ad.duration(), t = ad.time();
@@ -702,6 +735,7 @@
           default: done = false;
         }
         if (done && e.preventDefault) e.preventDefault();
+        if (done) wake();
         return done;
       }
 
@@ -907,6 +941,14 @@
       var poster = mediaUrl(item.poster);
       if (poster) v.poster = poster;
       v.src = src;
+      // Optional same-origin WebVTT captions (item.captions); the CC button appears only if a
+      // subtitles/captions track exists.
+      var capSrc = mediaUrl(item.captions);
+      if (capSrc && /\.vtt(\?|#|$)/i.test(capSrc)) {
+        var tr = document.createElement("track");
+        tr.kind = "captions"; tr.srclang = str(item.captionsLang) || "en"; tr.label = "Captions"; tr.src = capSrc;
+        v.appendChild(tr);
+      }
       shell.frame.appendChild(v);
 
       var failed = false, metaReady = false, endedFired = false;
@@ -967,7 +1009,6 @@
         bar.update();
         if (!endedFired) { endedFired = true; if (typeof opts.onEnded === "function") { try { opts.onEnded(); } catch (_) {} } }
       });
-      on(v, "click", function () { ctl.toggle(); });
       on(v, "error", function () {
         if (disposed) return;
         failed = true;

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview: discovery papers A / B / C</title>
+<!-- Isolated test bench for slip.js (editorial). Not part of the app.
+     Builds the screen items exactly as the app does (MagSources from edition.js + the edition JSON
+     + local-additions.json), plus a few synthetic edge cases, and prints them on all three layouts.
+     ?edition=<path from the app root>   ?id=<item id> or ?i=<index>   ?scale=0.6 (display scale)
+     window.preview.select(i) · preview.items · preview.png(layout) → data URL of the full texture -->
+<link rel="stylesheet" href="../handoff/design/fonts.css" />
+<link rel="stylesheet" href="../slip.css" />
+<style>
+  body { margin: 0; background: #2b2a27; color: #F5F2EB; font: 14px Inter, system-ui, sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+  .bar button { font: 12px Inter, sans-serif; color: inherit; background: #1c1c1a; border: 1px solid #555; padding: 3px 6px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: #D2462B; }
+  .wrap { display: flex; gap: 28px; padding: 12px; align-items: flex-start; }
+  .wrap figure { margin: 0; }
+  .wrap figcaption { font: 600 12px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 6px; }
+  .wrap canvas { display: block; }
+  #fb { padding: 16px; width: 360px; background: #0c0c0b; }
+  #info { padding: 0 12px 12px; font: 12px "IBM Plex Mono", monospace; white-space: pre-wrap; opacity: .85; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="wrap" id="wrap"></div>
+<div id="info"></div>
+<script src="../slip.js"></script>
+<script>
+(async function () {
+  "use strict";
+  var q = new URLSearchParams(location.search), scale = +(q.get("scale") || 0.6);
+  var root = new URL("../", location.href);
+  // MagSources exactly as the app has it: the MAG-SOURCES block of edition.js.
+  var src = await (await fetch(new URL("edition.js", root), { cache: "no-store" })).text();
+  var block = src.slice(src.indexOf("/* MAG-SOURCES:BEGIN"), src.indexOf("/* MAG-SOURCES:END */"));
+  (0, eval)(block);
+  var edPath = q.get("edition") || "handoff/editions/2026-12-21-issue-02.json";
+  var edUrl = new URL(edPath, root);
+  var data = await (await fetch(edUrl, { cache: "no-store" })).json();
+  var extra = await fetch(new URL("local-additions.json", root), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  var raw = JSON.parse(JSON.stringify(data));
+  if (extra && Array.isArray(extra.videos)) {
+    var hv = data.human_achievement_and_nature = data.human_achievement_and_nature || {};
+    var vids = Array.isArray(hv.videos) ? hv.videos : [];
+    var have = new Set(vids.map(function (v) { return v.embed_id; }).filter(Boolean));
+    hv.videos = vids.concat(extra.videos.filter(function (v) { return v && !have.has(v.embed_id); }));
+  }
+  var editionBase = new URL("../", edUrl);
+  var items = MagSources.buildScreenItems(data, { assetUrl: function (p) { return p ? new URL(p, editionBase).href : ""; } }).items;
+  // Synthetic edge cases (not in any edition).
+  items.push({ id: "T-long", kind: "article", group: "read", type: "READ", label: "Very Long Headline Test",
+    title: "A deliberately very long headline written to test the papers: it keeps going well past the point where any sensible sub-editor would have cut it, so that wrapping, shrinking and the ellipsis are all exercised",
+    creator: "Test Author", publisher: "Example Gazette", url: "https://example.com/very-long-headline", youtube: "", src: "", poster: "", duration: "", minutes: 17, description: "", sourceId: "" });
+  items.push({ id: "T-badimg", kind: "video", group: "watch", type: "VIDEO", label: "Broken Thumbnail",
+    title: "A video whose thumbnail cannot be loaded", creator: "Nobody", publisher: "YouTube", url: "https://www.youtube.com/watch?v=zzzzzzzzzzz",
+    youtube: "zzzzzzzzzzz", src: "", poster: "", duration: "12:03", minutes: 13, description: "", sourceId: "" });
+  DeskSlip.setEdition(data, extra && extra.videos);
+
+  var wrap = document.getElementById("wrap"), surfaces = {};
+  ["a", "b", "c"].forEach(function (L) {
+    var s = DeskSlip.surface(L); surfaces[L] = s;
+    s.canvas.style.width = Math.round(s.width * scale) + "px"; s.canvas.style.height = Math.round(s.height * scale) + "px";
+    var f = document.createElement("figure"), cap = document.createElement("figcaption");
+    cap.textContent = { a: "A · Floating Editorial Slip", b: "B · Physical Archive", c: "C · Cinematic Editorial Preview" }[L] + " — " + s.width + "×" + s.height;
+    f.appendChild(cap); f.appendChild(s.canvas); wrap.appendChild(f);
+  });
+  var fb = document.createElement("div"); fb.id = "fb"; wrap.appendChild(fb);
+  var cur = 0;
+  function select(i) {
+    cur = (i + items.length) % items.length;
+    var it = items[cur], o = { index: cur + 1, total: items.length };
+    var times = {};
+    Object.keys(surfaces).forEach(function (L) { var t0 = performance.now(); surfaces[L].show(it, o); times[L] = +(performance.now() - t0).toFixed(2); });
+    DeskSlip.fillFallback(fb, it, o);
+    var b = DeskSlip.brief(it);
+    document.getElementById("info").textContent = JSON.stringify({ i: cur, id: it.id, kind: it.kind, showMs: times,
+      description: b.description, from: b.descriptionFrom, cited: b.cited, date: b.date, time: b.time, still: b.still }, null, 1);
+    Array.prototype.forEach.call(document.querySelectorAll(".bar button"), function (bt, k) { bt.setAttribute("aria-pressed", k === cur ? "true" : "false"); });
+    return times;
+  }
+  items.forEach(function (it, i) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = i + " " + it.kind + " " + (it.label || "").slice(0, 18);
+    b.addEventListener("click", function () { select(i); }); document.getElementById("bar").appendChild(b);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") select(cur + 1); if (e.key === "ArrowLeft") select(cur - 1); });
+  window.preview = { select: select, items: items, surfaces: surfaces, raw: raw,
+    png: function (L) { return surfaces[L].canvas.toDataURL("image/png"); },
+    find: function (id) { return items.findIndex(function (x) { return x.id === id; }); } };
+  var start = q.get("id") ? Math.max(0, window.preview.find(q.get("id"))) : +(q.get("i") || 0);
+  await document.fonts.ready;
+  select(start);
+  window.MagBook = window.MagDesk = { ready: true };   // lets the headless driver start right away
+})();
+</script>
+</body>
+</html>

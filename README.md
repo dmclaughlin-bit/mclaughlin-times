@@ -169,6 +169,19 @@ A or B (saved in the browser), **Last page** lays the book closed at its back co
 does that and then runs the transition. `?transition=a` or `?transition=b` forces one variant for
 that load. Nothing is chosen permanently.
 
+**The desk is home.** Once the 3D desk has built, the paper is put down and the camera shows the
+whole desk: the magazine, the disk holder, the paper slip and the Mac. Click any of them (or use
+the header links Desk · Paper · Disks · Mac) to go there. Esc always comes back to the whole desk; in
+the reader, Esc or **Desk** closes the paper and returns to it. Leaving the Mac keeps the disk in
+the drive and pauses it; choosing another disk puts the first back in its slot. `?paper` keeps the
+paper open on load.
+
+**Comparing the disk discovery versions.** `http://127.0.0.1:8000/?compare` opens a small panel
+on the desk: A (Floating Editorial Slip), B (Physical Archive) and C (Cinematic Editorial Preview),
+camera sliders that are saved per version, and **Replay entrance** for the paper's lift. The last
+version chosen is remembered; `?discovery=a|b|c` picks one directly. None of them is final yet. The
+shared interfaces are in `docs/discovery-contract.md`; recordings are in `recordings/discovery/`.
+
 **Arranging the desk (development only).** `http://127.0.0.1:8000/?arrange` goes straight to the
 desk with an overhead view. Drag the magazine, the disk holder or the Mac (it carries its keyboard
 and mouse) to move it; Shift-drag or Q / E turns it; the arrow keys nudge the selected one. A dashed

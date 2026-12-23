@@ -8,6 +8,9 @@
 //                            keeps the current still; active resumes only if the reader's own
 //                            play/pause choice (click, tap, Space, Enter, reduced motion) says play.
 //   dispose.canvas           the live canvas, once mounted (null before the image has decoded).
+//   dispose.setMaxFps(n)     paint at most n frames a second (0 = every display frame). The loop's
+//                            clock is unchanged, so the motion keeps its timing; only fewer frames
+//                            are painted (used when the cover is small on the desk).
 export function mountRidgeline(button, options = {}) {
   const im = button.querySelector("img"),
     canvas = document.createElement("canvas");
@@ -15,6 +18,7 @@ export function mountRidgeline(button, options = {}) {
     active = true,
     stop = () => {},
     setActive = (on) => { active = !!on; };
+  let minDt = 0, lastPaint = -1e9;
   im.decode()
     .then(() => {
       if (disposed) return;
@@ -26,8 +30,11 @@ export function mountRidgeline(button, options = {}) {
         id;
       const onFrame = typeof options.onFrame === "function" ? options.onFrame : () => {};
       function frame(now) {
-        paint(elapsed + Math.max(0, now - started));
-        onFrame(canvas);
+        if (now - lastPaint >= minDt) {
+          lastPaint = now;
+          paint(elapsed + Math.max(0, now - started));
+          onFrame(canvas);
+        }
         id = requestAnimationFrame(frame);
       }
       // The loop runs only while the reader wants it playing AND the host says the cover is seen.
@@ -88,6 +95,7 @@ export function mountRidgeline(button, options = {}) {
   };
   handle.canvas = null;
   handle.setActive = (on) => setActive(on);
+  handle.setMaxFps = (n) => { minDt = n > 0 ? 1000 / n - 4 : 0; };
   return handle;
 }
 function renderer(canvas, im) {

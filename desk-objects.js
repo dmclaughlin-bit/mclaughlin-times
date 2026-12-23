@@ -5,7 +5,8 @@
  *   DeskObjects.floppy(opts)   3.5" floppy disk mesh (shell, shutter, hub, label, details)
  *   DeskObjects.holder(opts)   acrylic desk file for ~12 upright disks, plus slot transforms
  *   DeskObjects.slotMatrix(..) helper: flat-floppy -> holder-slot 4x4 matrix
- *   DeskObjects.LabelAtlas     canvas atlas of handwritten tape labels (one GL texture)
+ *   DeskObjects.slip(opts)     thin paper card (the checkout slip): face / edge / back
+ *   DeskObjects.LabelAtlas     canvas atlas of torn masking-tape labels, handwritten (one GL texture)
  *   DeskObjects.materials      suggested material parameters for the integrator
  *
  * Plain browser script: no modules, no libraries, no build step, no network.
@@ -606,14 +607,80 @@
   }
 
   /* ======================================================================
+   * 2b. Paper slip (the library checkout card)
+   * ====================================================================== */
+
+  /**
+   * A thin card lying flat, in the disk's frame: printed face toward +Y, width w along X, length
+   * l along Z, the TOP of the printed page toward -Z, bottom of the card at y = 0 (its centre
+   * touches the desk; the ends lift a hair, as card stock does).
+   *
+   * Parts: face (uv (0,0) at the page's top-left corner (-w/2, -l/2), u along +X, v along +Z, so a
+   * 2D canvas uploaded with UNPACK_FLIP_Y false maps without flipping), edge (the cut edges, uv 0),
+   * back (underside, uv mirrored so a print on the back would read correctly when turned over).
+   *
+   * @param {object} [opts]
+   * @param {number} [opts.w=0.27]
+   * @param {number} [opts.l=0.36]
+   * @param {number} [opts.thickness=0.0015]
+   * @param {number} [opts.curl=0.0024]  lift of the far ends along the length
+   * @param {number} [opts.cols=12] [opts.rows=16]  grid resolution
+   */
+  function slip(opts) {
+    const o = Object.assign({ w: 0.27, l: 0.36, thickness: 0.0015, curl: 0.0024, cols: 12, rows: 16 }, opts || {});
+    const W = o.w, L = o.l, T = o.thickness, C = o.curl;
+    const b = new MeshBuilder(['face', 'edge', 'back']);
+    // Mid-surface height and its gradient: a gentle bend along the length plus a whisper across.
+    const lift = (u, v) => { const su = 2 * u - 1, sv = 2 * v - 1; return C * (sv * sv * (0.85 + 0.15 * su) + 0.18 * su * su); };
+    const grad = (u, v) => {
+      const su = 2 * u - 1, sv = 2 * v - 1;
+      const du = C * (sv * sv * 0.15 + 0.36 * su) * 2 / W;   // d/dx
+      const dv = C * (2 * sv * (0.85 + 0.15 * su)) * 2 / L;  // d/dz
+      return [du, dv];
+    };
+    const minLift = 0;                                        // lift() >= 0, zero at the centre: the card rests there
+    const X = (u) => -W / 2 + u * W, Z = (v) => -L / 2 + v * L;
+    const nu = o.cols, nv = o.rows;
+    const top = [], bot = [];
+    for (let j = 0; j <= nv; j++) {
+      const rt = [], rb = [];
+      for (let i = 0; i <= nu; i++) {
+        const u = i / nu, v = j / nv, y = lift(u, v) - minLift, g = grad(u, v);
+        rt.push(b.vert([X(u), y + T, Z(v)], [-g[0], 1, -g[1]], [u, v]));
+        rb.push(b.vert([X(u), y, Z(v)], [g[0], -1, g[1]], [1 - u, v]));
+      }
+      top.push(rt); bot.push(rb);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      b.quad('face', top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i]);
+      b.quad('back', bot[j][i], bot[j][i + 1], bot[j + 1][i + 1], bot[j + 1][i]);
+    }
+    // Edges: four strips with flat outward normals (split vertices for a crisp cut).
+    const edge = (pts, n) => {
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [u0, v0] = pts[k], [u1, v1] = pts[k + 1];
+        const y0 = lift(u0, v0) - minLift, y1 = lift(u1, v1) - minLift;
+        b.poly('edge', [[X(u0), y0, Z(v0)], [X(u1), y1, Z(v1)], [X(u1), y1 + T, Z(v1)], [X(u0), y0 + T, Z(v0)]], n, () => [0, 0]);
+      }
+    };
+    const run = (n, f) => Array.from({ length: n + 1 }, (_, k) => f(k / n));
+    edge(run(nu, (t) => [t, 0]), [0, 0, -1]);
+    edge(run(nu, (t) => [t, 1]), [0, 0, 1]);
+    edge(run(nv, (t) => [0, t]), [-1, 0, 0]);
+    edge(run(nv, (t) => [1, t]), [1, 0, 0]);
+    const mesh = b.build();
+    mesh.dims = { w: W, l: L, thickness: T };
+    return mesh;
+  }
+
+  /* ======================================================================
    * 3. Handwritten label atlas
    * ====================================================================== */
 
-  const LABEL_PAPER = '#ece6d8';
-  const INK = '#1d2433';
+  const LABEL_PAPER = '#1b1c1f';                   // cell background: the disk's black plastic
+  const INK = '#16171b';                           // black felt-tip
   const HAND_FONT = '"Bradley Hand", "Noteworthy", "Marker Felt", "Segoe Print", "Comic Neue", cursive';
-  const TYPE_FONT = 'ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace';
-  const TAPE_TONES = ['rgba(245,240,226,0.94)', 'rgba(243,236,218,0.94)', 'rgba(246,242,231,0.93)', 'rgba(241,235,215,0.94)'];
+  const TAPE_TONES = ['rgba(236,228,206,0.95)', 'rgba(232,223,199,0.95)', 'rgba(239,232,213,0.94)', 'rgba(229,219,193,0.95)'];
 
   const ARTICLES = new Set(['the', 'a', 'an']);
   const STOP_WORDS = new Set([
@@ -721,24 +788,24 @@
       return [ox / this.width, oy / this.height, (ox + this.cellW) / this.width, (oy + this.cellH) / this.height];
     }
 
-    /** Resets a cell to bare label paper. */
+    /** Resets a cell to bare disk plastic (no tape). */
     clear(cell) {
       const [ox, oy] = this._origin(cell);
-      this.ctx.fillStyle = LABEL_PAPER;
-      this.ctx.fillRect(ox, oy, this.cellW, this.cellH);
+      this._plastic(ox, oy, this.cellW, this.cellH);
       this.version++;
     }
 
     /**
-     * Draws one label. Deterministic: the same (type, title) always produces
-     * identical pixels, so redraws match.
+     * Draws one label: a strip of torn paper masking tape stuck across the bare black disk, with
+     * "TYPE / Title" handwritten on it in felt-tip. Deterministic: the same (type, title) always
+     * produces identical pixels, so redraws match. The cell background is the disk's own black
+     * plastic, so the label recess reads as part of the shell and only the tape shows.
      *
      * @param {number} cell
      * @param {object} spec
-     * @param {string} [spec.type]        media type, e.g. "VIDEO" (drawn in caps)
+     * @param {string} [spec.type]        media type, e.g. "VIDEO" (written in caps)
      * @param {string} [spec.title]       handwritten title (pass shortTitle(...) for long ones)
-     * @param {boolean} [spec.upsideDown] rotate the artwork 180 degrees (see report:
-     *                                    disks standing shutter-down show it inverted)
+     * @param {boolean} [spec.upsideDown] rotate the artwork 180 degrees
      */
     draw(cell, spec) {
       const sp = spec || {};
@@ -755,120 +822,153 @@
       ctx.rect(ox, oy, cw, ch);
       ctx.clip();
 
-      // Aged label paper with a faint speckle (no gradients).
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = LABEL_PAPER;
-      ctx.fillRect(ox, oy, cw, ch);
-      ctx.fillStyle = 'rgba(96,84,62,0.06)';
-      for (let i = 0; i < 70; i++) {
-        const r = 0.5 + rnd() * 0.9;
-        ctx.fillRect(ox + rnd() * cw, oy + rnd() * ch, r, r);
+      // The disk's moulded black plastic, with a faint stipple.
+      this._plastic(ox, oy, cw, ch, rnd);
+
+      // Words: "TYPE / Title" on one line if it fits, else wrapped onto two.
+      const words = (type ? [type, '/'] : []).concat(title ? title.split(' ') : []);
+      const a = cw * (0.405 + jit(0.012));                // tape half length
+      const padX = cw * 0.055;
+      const maxW = 2 * a - 2 * padX;
+      // Prefer one line (as written on a real strip of tape); wrap only when it would get too small.
+      let fit = { size: 0, lines: [], squeeze: 1 };
+      if (words.length) {
+        for (let size = Math.round(ch * 0.2); size >= Math.round(ch * 0.1) && !fit.lines.length; size -= 2) {
+          ctx.font = size + 'px ' + HAND_FONT;
+          if (ctx.measureText(words.join(' ')).width <= maxW) fit = { size, lines: [words], squeeze: 1 };
+        }
+        if (!fit.lines.length) fit = this._fitTitle(ctx, words, maxW, ch * 0.42);
       }
+      const lineH = fit.size * 1.04;
+      const bH = Math.max(ch * 0.165, (lineH * fit.lines.length) / 2 + ch * 0.065) + jit(ch * 0.008);   // tape half height
 
-      // Tape frame: centred, slightly rotated.
-      ctx.translate(ox + cw / 2, oy + ch / 2);
-      ctx.rotate(jit(0.035) + (sp.upsideDown ? Math.PI : 0));
-      const a = cw * (0.43 + jit(0.012));                 // half length
-      const bH = ch * (0.32 + jit(0.01));                 // half height
+      ctx.translate(ox + cw / 2 + jit(cw * 0.015), oy + ch * 0.32 + jit(ch * 0.02));   // a little toward the shutter, so a raised disk shows the whole tape
+      ctx.rotate(jit(0.045) + (sp.upsideDown ? Math.PI : 0));
 
-      // Torn tape outline: factory-straight long edges, ragged short ends.
+      // Torn outline: long edges factory-straight with a slight crinkle; short ends ragged, torn
+      // across the fibres in little steps and teeth.
       const path = [];
-      const tear = (xBase, yFrom, yTo, dir) => {
-        const steps = 7 + Math.floor(rnd() * 5);
+      const longEdge = (x0, x1, y, n) => { for (let i = 0; i <= n; i++) path.push([x0 + ((x1 - x0) * i) / n, y + jit(0.7)]); };
+      const tornEnd = (x, y0, y1, dir) => {
+        const steps = 16 + Math.floor(rnd() * 8);
+        let drift = 0;
         for (let i = 1; i < steps; i++) {
           const f = i / steps;
-          const deep = rnd() < 0.25 ? 1.8 : 1;
-          path.push([xBase + dir * (rnd() * 11 - 3) * deep, yFrom + (yTo - yFrom) * (f + jit(0.25 / steps))]);
+          drift = drift * 0.55 + jit(5.5);
+          const tooth = rnd() < 0.18 ? dir * (4 + rnd() * 7) : 0;
+          path.push([x + dir * (drift + tooth), y0 + (y1 - y0) * (f + jit(0.3 / steps))]);
         }
       };
-      const xL = -a + jit(4), xR = a + jit(4);
-      path.push([xL + jit(3), -bH]);
-      for (let i = 1; i < 4; i++) path.push([xL + ((xR - xL) * i) / 4, -bH + jit(0.6)]);
-      path.push([xR + jit(3), -bH]);
-      tear(xR, -bH, bH, 1);
-      path.push([xR + jit(3), bH]);
-      for (let i = 3; i > 0; i--) path.push([xL + ((xR - xL) * i) / 4, bH + jit(0.6)]);
-      path.push([xL + jit(3), bH]);
-      tear(xL, bH, -bH, -1);
-      const tracePath = () => {
+      const xL = -a + jit(5), xR = a + jit(5);
+      const tilt = jit(9);                                 // torn ends run a little diagonal
+      longEdge(xL - tilt, xR - tilt, -bH, 6);
+      tornEnd(xR, -bH, bH, 1);
+      longEdge(xR + tilt, xL + tilt, bH, 6);
+      tornEnd(xL, bH, -bH, -1);
+      const trace = () => {
         ctx.beginPath();
         ctx.moveTo(path[0][0], path[0][1]);
         for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0], path[i][1]);
         ctx.closePath();
       };
 
-      tracePath();
-      ctx.fillStyle = TAPE_TONES[Math.floor(rnd() * TAPE_TONES.length)];
-      ctx.fill();
-
-      // Very subtle fibre texture, clipped to the tape.
+      // A breath of contact shadow, then the tape body (slightly translucent: the black shows
+      // through a little, more so at the thin torn ends).
       ctx.save();
-      tracePath();
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      trace();
+      const tone = TAPE_TONES[Math.floor(rnd() * TAPE_TONES.length)];
+      ctx.fillStyle = tone;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      trace();
       ctx.clip();
+      // thinner, more translucent paper toward the torn ends
+      for (const [x, dir] of [[xL, 1], [xR, -1]]) {
+        const g = ctx.createLinearGradient(x, 0, x + dir * cw * 0.07, 0);
+        g.addColorStop(0, 'rgba(28,26,22,0.20)');
+        g.addColorStop(1, 'rgba(28,26,22,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-cw, -ch, 2 * cw, 2 * ch);
+      }
+      // crepe: fine cross-wise crinkle lines, then paper fibres and speckle
       ctx.lineCap = 'round';
-      for (let i = 0; i < 150; i++) {
+      for (let x = xL - 20; x < xR + 20; x += 2.2 + rnd() * 2.4) {
+        ctx.strokeStyle = rnd() < 0.5 ? 'rgba(120,104,78,0.045)' : 'rgba(255,255,255,0.07)';
+        ctx.lineWidth = 0.8 + rnd();
+        ctx.beginPath();
+        ctx.moveTo(x + jit(2), -bH - 2);
+        ctx.lineTo(x + jit(4), bH + 2);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 220; i++) {
         const x = -a + rnd() * 2 * a, y = -bH + rnd() * 2 * bH;
-        const len = 6 + rnd() * 34, ang = jit(0.18);
-        ctx.strokeStyle = rnd() < 0.7
-          ? 'rgba(112,96,70,' + (0.025 + rnd() * 0.04).toFixed(3) + ')'
-          : 'rgba(255,255,255,' + (0.10 + rnd() * 0.12).toFixed(3) + ')';
-        ctx.lineWidth = 0.5 + rnd() * 0.8;
+        const len = 4 + rnd() * 22, ang = jit(0.5);
+        ctx.strokeStyle = rnd() < 0.65
+          ? 'rgba(110,94,68,' + (0.03 + rnd() * 0.05).toFixed(3) + ')'
+          : 'rgba(255,253,245,' + (0.10 + rnd() * 0.14).toFixed(3) + ')';
+        ctx.lineWidth = 0.4 + rnd() * 0.7;
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
         ctx.stroke();
       }
+      ctx.fillStyle = 'rgba(90,76,54,0.10)';
+      for (let i = 0; i < 160; i++) { const r = 0.5 + rnd(); ctx.fillRect(-a + rnd() * 2 * a, -bH + rnd() * 2 * bH, r, r); }
+      // a faint shading across the width: the tape lifts a hair along one long edge
+      const lift = ctx.createLinearGradient(0, -bH, 0, bH);
+      lift.addColorStop(0, 'rgba(255,255,255,0.06)');
+      lift.addColorStop(0.5, 'rgba(255,255,255,0)');
+      lift.addColorStop(1, 'rgba(60,50,35,0.07)');
+      ctx.fillStyle = lift;
+      ctx.fillRect(-cw, -ch, 2 * cw, 2 * ch);
       ctx.restore();
 
-      // Hairline edge so the tape separates from the label paper.
-      tracePath();
-      ctx.strokeStyle = 'rgba(118,102,76,0.22)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Media type: small, tight, caps.
-      const padX = cw * 0.06;
-      const left = -a + padX, right = a - padX;
-      ctx.textBaseline = 'alphabetic';
-      ctx.textAlign = 'left';
-      if (type) {
-        const typeSize = Math.round(ch * 0.058);
-        ctx.font = '600 ' + typeSize + 'px ' + TYPE_FONT;
-        ctx.fillStyle = INK;
-        ctx.globalAlpha = 0.72;
-        let x = left;
-        const tracking = typeSize * 0.18;
-        for (const chr of type) {
-          ctx.fillText(chr, x, -bH + ch * 0.105);
-          x += ctx.measureText(chr).width + tracking;
+      // Loose fibres standing proud of the torn ends.
+      ctx.lineCap = 'round';
+      for (const [x, dir] of [[xR, 1], [xL, -1]]) {
+        for (let i = 0; i < 26; i++) {
+          const y = -bH + rnd() * 2 * bH;
+          const len = 2 + rnd() * 7, ang = jit(0.9);
+          const x0 = x + dir * (jit(3) - 1);
+          ctx.strokeStyle = 'rgba(236,229,210,' + (0.25 + rnd() * 0.45).toFixed(3) + ')';
+          ctx.lineWidth = 0.4 + rnd() * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x0 + dir * Math.cos(ang) * len, y + Math.sin(ang) * len);
+          ctx.stroke();
         }
-        ctx.globalAlpha = 1;
       }
 
-      // Handwritten title in ballpoint ink, fitted to one or two lines.
-      if (title) {
-        const top = -bH + ch * 0.15, bottom = bH - ch * 0.05;
-        const maxW = right - left, maxH = bottom - top;
-        const words = title.split(' ');
-        const fit = this._fitTitle(ctx, words, maxW, maxH);
+      // Felt-tip handwriting, each word with its own small wobble.
+      if (fit.lines.length) {
         ctx.font = fit.size + 'px ' + HAND_FONT;
         ctx.fillStyle = INK;
-        const lineH = fit.size * 1.06;
-        let baseline = top + (maxH - lineH * fit.lines.length) / 2 + fit.size * 0.86;
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
         const space = ctx.measureText(' ').width;
+        let baseline = -(lineH * fit.lines.length) / 2 + fit.size * 0.8;
         for (const line of fit.lines) {
+          const w = ctx.measureText(line.join(' ')).width * fit.squeeze;
           ctx.save();
-          ctx.translate(left + jit(fit.size * 0.05), baseline);
+          ctx.translate(-w / 2 + jit(fit.size * 0.12), baseline);
+          ctx.rotate(jit(0.02));
           if (fit.squeeze < 1) ctx.scale(fit.squeeze, 1);
           let x = 0;
-          for (const w of line) {
+          for (const word of line) {
             ctx.save();
-            ctx.translate(x, jit(fit.size * 0.045));
-            ctx.rotate(jit(0.025));
-            ctx.globalAlpha = 0.86 + rnd() * 0.12;
-            ctx.fillText(w, 0, 0);
+            ctx.translate(x, jit(fit.size * 0.04));
+            ctx.rotate(jit(0.03));
+            ctx.globalAlpha = 0.84 + rnd() * 0.14;
+            ctx.fillText(word, 0, 0);
+            ctx.globalAlpha *= 0.35;                       // felt-tip: a second, offset pass thickens strokes
+            ctx.fillText(word, 0.7, 0.3);
             ctx.restore();
-            x += ctx.measureText(w).width + space * (0.85 + rnd() * 0.3);
+            x += ctx.measureText(word).width + space * (0.8 + rnd() * 0.35);
           }
           ctx.restore();
           baseline += lineH;
@@ -878,6 +978,19 @@
 
       ctx.restore();
       this.version++;
+    }
+
+    /** Bare black disk plastic over a cell-sized rect (used as the label background). */
+    _plastic(x, y, w, h, rnd) {
+      const ctx = this.ctx;
+      ctx.fillStyle = LABEL_PAPER;
+      ctx.fillRect(x, y, w, h);
+      const r = rnd || prng(1);
+      for (let i = 0; i < 260; i++) {
+        ctx.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.25)';
+        const s = 0.6 + r() * 1.2;
+        ctx.fillRect(x + r() * w, y + r() * h, s, s);
+      }
     }
 
     /** Largest font size that fits the words on one or two lines. */
@@ -986,6 +1099,7 @@
     floppy,
     holder,
     slotMatrix,
+    slip,
     LabelAtlas,
     materials,
     _internal: { MeshBuilder, roundedOutline, subtractRects, hashString, prng },
