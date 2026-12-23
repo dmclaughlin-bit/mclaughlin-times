@@ -992,7 +992,7 @@
         out.push({ poly: rectPoly(c[0], c[1], (ob.a || 0) - (o.a || 0), ob.w / 2, ob.d / 2), h: ob.h, name: ob.name || 'obstacle' });
       }
       const be = this.bookendPoses();
-      for (const k of ['left', 'right']) { const p = be[k]; out.push({ poly: rectPoly(p.x, p.z, p.a, BOOKEND.w / 2 * MM, BOOKEND.d / 2 * MM), h: (p.y || 0) + (BOOKEND.base + BOOKEND.plateH) * MM, name: 'bookend-' + k }); }
+      for (const k of ['left', 'right']) { const p = be[k]; out.push({ poly: rectPoly(p.x, p.z, p.a, BOOKEND.w / 2 * MM, BOOKEND.d / 2 * MM), h: 10, name: 'bookend-' + k }); }
       if (this.layout === 'b') out.push({ poly: rectPoly(0, 0, 0, SHELF.L / 2 * MM, SHELF.D / 2 * MM), h: (SHELF.top + 260) * MM, name: 'shelf' });
       return out;
     }
@@ -1140,6 +1140,13 @@
     drop() {
       const h = this.held; if (!h) return { ok: false, reason: 'nothing-held' };
       const p = h.preview && h.preview.valid ? h.preview : null;
+      if (!p) {                                        // a spot that won't hold it: straight back where it came from
+        const reason = h.preview ? h.preview.reason : undefined;
+        this.held = null; this.restoreFrom(h); this.hist[this.layout].pop(); this.settle();
+        const res = { ok: true, rejected: true, reason };
+        this.emit('reject', Object.assign({ id: h.id }, res)); this.emit('change', { what: 'drop', id: h.id });
+        return res;
+      }
       const target = p ? (p.kind === 'desk' ? { kind: 'desk', x: p.pose.x, z: p.pose.z, a: p.pose.a } : { kind: 'shelf', index: p.index }) : h.lastValid;
       const rejected = !p;
       const out = this.commit(target, h);

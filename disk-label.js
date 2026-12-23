@@ -538,11 +538,20 @@
     return { overflow: false, more: true };
   }
 
+  // The back of the queue: only the format and the catalog number, so no other headline competes
+  // with the front disk's label.
+  function drawBack(c, W, H, b, st) {
+    var k = W / 1440, M = 80 * k, CW = W - 2 * M;
+    caps(c, capsFit(c, b.format || "", CW, 56 * k, 700, 0.12), M, M + 50 * k, 56 * k, 700, 0.12, VERMILION);
+    mark(c, st, W - M, H - M, 110 * k);
+    return { overflow: false, more: true };
+  }
+
   var DRAW = { a: drawA, b: drawB, c: drawC, d: drawD, e: drawE, f: drawD };
 
   /* ---------------------------------------------------------------- draw */
   var stats = {};
-  MODES.concat(["glance", "tab", "magnified"]).forEach(function (m) { stats[m] = { last: 0, max: 0, avg: 0, n: 0 }; });
+  MODES.concat(["glance", "tab", "back", "magnified"]).forEach(function (m) { stats[m] = { last: 0, max: 0, avg: 0, n: 0 }; });
   function record(m, dt) {
     var s = stats[m]; s.last = +dt.toFixed(2); s.max = Math.max(s.max, s.last); s.avg = +((s.avg * s.n + dt) / (s.n + 1)).toFixed(2); s.n++;
   }
@@ -558,13 +567,13 @@
     mode = normMode(mode);
     var t0 = now(), R = resolveTarget(target), c = R.c, W = Math.round(R.w), H = Math.round(R.h);
     var b = item ? briefOf(item) : null;
-    var variant = opts.variant === "glance" || opts.variant === "tab" ? opts.variant : "full";
+    var variant = opts.variant === "glance" || opts.variant === "tab" || opts.variant === "back" ? opts.variant : "full";
     if (variant === "tab" && mode !== "f") variant = "glance";
     var st = { item: item, index: Math.max(0, Math.round(Number(opts.index) || 0)), total: Math.max(0, Math.round(Number(opts.total) || 0)), pic: "none",
       defer: typeof opts.onlate === "function", cuts: [] };
     cur = st;
     var useMode = variant === "full" ? mode : variant;
-    if (b && mode !== "e" && variant !== "tab" && !(variant === "glance" && mode !== "c")) st.pic = picState(item, b);
+    if (b && mode !== "e" && variant !== "tab" && variant !== "back" && !(variant === "glance" && mode !== "c")) st.pic = picState(item, b);
     c.save();
     c.translate(R.x, R.y);
     c.beginPath(); c.rect(0, 0, W, H); c.clip();
@@ -576,6 +585,7 @@
       if (!b) res = { overflow: false, more: false };
       else if (variant === "glance") res = drawGlance(c, W, H, b, st, mode, clipR);
       else if (variant === "tab") res = drawTab(c, W, H, b, st);
+      else if (variant === "back") res = drawBack(c, W, H, b, st);
       else res = DRAW[mode](c, W, H, b, st, clipR) || res;
     } catch (e) { if (root.console) console.warn("DiskLabel draw", mode, e); }
     c.restore();

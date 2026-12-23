@@ -25,7 +25,7 @@
     if (params.has("welcome")) return params.get("welcome") !== "0";   // ?welcome forces it, ?welcome=0 skips it
     for (const k of SKIP_PARAMS) if (params.has(k)) return false;
     const hash = String(loc.hash || "").replace(/^#/, "");
-    if (hash) return false;                                   // a deep link (#page) goes straight there
+    if (hash && hash !== "0") return false;                                   // a deep link (#page) goes straight there
     const st = storage === undefined ? safeSession() : storage;
     try { if (st && st.getItem(SEEN) === "1") return false; } catch (_) { /* private mode: show */ }
     return true;

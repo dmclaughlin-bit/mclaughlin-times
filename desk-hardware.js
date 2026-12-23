@@ -801,7 +801,7 @@
       return M;
     };
     mesh.pick = {
-      switch: { lo: [swX0 - 1 * MM, swY - kr - 3 * MM, -kr - 3 * MM], hi: [swX0 + swLen + 4 * MM, swY + kr + 3 * MM, kr + 3 * MM] },
+      switch: { lo: [swX0 - 2 * MM, swY - kr - 9 * MM, -kr - 9 * MM], hi: [swX0 + swLen + 12 * MM, swY + kr + 9 * MM, kr + 9 * MM] },   // padded: easy to hit
       bulb: { lo: [-33 * MM, yb, -33 * MM], hi: [33 * MM, bulbTop, 33 * MM] },
       lamp: { lo: mesh.bounds[0].slice(), hi: [mesh.bounds[1][0], bulbTop, mesh.bounds[1][2]] },
     };
@@ -833,12 +833,12 @@
       const b = list[i] && (list[i].pick || list[i]); if (!b || !b.lo) continue;
       let t0 = -Infinity, t1 = Infinity;
       for (let a = 0; a < 3; a++) {
-        if (Math.abs(rd[a]) < 1e-12) { if (ro[a] < b.lo[a] || ro[a] > b.hi[a]) { t0 = Infinity; break; } continue; }
+        if (Math.abs(rd[a]) < 1e-12) { if (ro[a] < b.lo[a] || ro[a] > b.hi[a]) { t0 = Infinity; t1 = -Infinity; break; } continue; }
         let ta = (b.lo[a] - ro[a]) / rd[a], tb = (b.hi[a] - ro[a]) / rd[a];
         if (ta > tb) { const t = ta; ta = tb; tb = t; }
         t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
       }
-      if (t0 <= t1 && t1 > 0 && (!best || Math.max(t0, 0) < best.t)) best = { index: i, t: Math.max(t0, 0) };
+      if (t0 <= t1 && t1 > 0 && isFinite(t0) && (!best || Math.max(t0, 0) < best.t)) best = { index: i, t: Math.max(t0, 0) };
     }
     return best;
   }
@@ -849,7 +849,7 @@
   const DEFAULT_PLACE = {
     keyboard: { x: -0.27, z: 0.625, a: 0 },
     mouse: { x: 0.62, z: 0.64, a: 0.06 },
-    lamp: { x: 1.02, z: -0.08, a: -0.3 },
+    lamp: { x: 1.02, z: -0.08, a: -1.8 },   // the rotary switch (local +x) turned toward the viewer
     cableEntry: { p: [0.3, 0.07, -0.32], dir: [-1, 0, 0] },   // where the mouse cable enters the chassis (right side, rear)
   };
 

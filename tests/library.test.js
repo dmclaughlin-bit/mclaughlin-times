@@ -79,7 +79,10 @@ ok(valid3D(lib), 'settled pile valid');
 const W = (lx, lz) => { const o = lib.origin, c = Math.cos(o.a), s = Math.sin(o.a); return { x: o.x + lx * c + lz * s, z: o.z - lx * s + lz * c }; };
 let pv = lib.moveTo(W(0, 0.75)); ok(pv.valid, 'moveTo valid spot (' + pv.reason + ')');
 pv = lib.moveTo({ x: 99, z: 0 }); ok(!pv.valid && pv.reason === 'off-desk', 'off-desk invalid');
-let d = lib.drop(); ok(d.rejected && d.ok, 'invalid drop returns to last valid pose');
+const f451Before = JSON.stringify(lib.A.books['fahrenheit-451'] || null);
+let d = lib.drop(); ok(d.rejected && d.ok, 'invalid drop is rejected');
+ok(JSON.stringify(lib.A.books['fahrenheit-451'] || null) === f451Before, 'rejected drop returns the book to where it was picked up');
+d = lib.move('fahrenheit-451', W(0, 0.75)); ok(d.ok && !d.rejected, 'valid drop accepted');
 const wp = lib.A.books['fahrenheit-451']; ok(wp && near(wp.y, 0), 'dropped on the desk (new pile)');
 ok(valid3D(lib) && lib.check().a, 'after drop: valid, no dup/loss');
 // stack on another book

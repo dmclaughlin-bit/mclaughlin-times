@@ -466,7 +466,7 @@
     const N = items.length, idx = items.indexOf(d.item);
     const sel = curItem(), front = sel && d.id === sel.id;
     const near = front || (d.id === load.id && busy()) || Math.abs(d.pos) < 2.5;
-    const r = labels.request(d.item, discovery, near ? "hi" : "lo", { index: idx + 1, total: N, variant: front || discovery !== "f" ? undefined : (near ? "glance" : "tab") });
+    const r = labels.request(d.item, discovery, near ? "hi" : "lo", { index: idx + 1, total: N, variant: front ? undefined : discovery === "f" && Math.abs(d.pos) >= 1.5 ? "tab" : "back" });
     if (!r) return null;
     d.labelId = r.id;
     if (front) d.labelMore = r.more || r.overflow;
@@ -1126,7 +1126,7 @@
       // app.js loads after the edition, sometimes long after on a busy machine: wait for it.
       while (!window.MagBook) await new Promise((r) => setTimeout(r, 150));
       const Wl = window.MagWelcome, go = () => { if (!open && window.MagBook.spread === 0) arrive(); };
-      if (Wl && Wl.shouldShow()) { Wl.onenter = () => { Wl.markSeen && Wl.markSeen(); }; Wl.show({ backdrop: 0.86 }); setTimeout(go, 150); }
+      if (Wl && Wl.shouldShow()) { Wl.onenter = () => { Wl.markSeen && Wl.markSeen(); setTimeout(() => root.focus({ preventScroll: true }), 0); }; Wl.show({ backdrop: 0.86 }); setTimeout(go, 150); }
       else if (window.MagBook.spread === 0 && !open) setTimeout(go, 200);
     }
   }
@@ -1187,7 +1187,8 @@
     // The page engine steps aside in the same frame the desk magazine appears in its place.
     document.body.classList.add("desk-mode");
     dirty = true; lastT = 0; frame(performance.now());
-    root.focus({ preventScroll: true });
+    if (!(window.MagWelcome && window.MagWelcome.isOpen)) root.focus({ preventScroll: true });
+    else { const b = document.querySelector(".mag-welcome button, .welcome button"); if (b) b.focus({ preventScroll: true }); }
     syncButtons();
   }
   function leave() {
@@ -1375,11 +1376,14 @@
     const lk = rayLocal(ray, kbM()), rk = H.rayBoxes(hw.kb.keys, lk.o, lk.d);
     if (rk) out.push({ kind: "key", index: rk.index, t: rk.t });
     const ll = rayLocal(ray, lampM()), lp = hw.lamp.pick;
-    const rs = H.rayBoxes([lp.switch], ll.o, ll.d); if (rs) out.push({ kind: "lampswitch", t: rs.t - 1e-3 });
-    const rl = H.rayBoxes([lp.lamp], ll.o, ll.d); if (rl) out.push({ kind: "lamp", t: rl.t });
+    // The switch sits inside the lamp's own box: when the ray finds it, it wins over the lamp.
+    const rs = H.rayBoxes([lp.switch], ll.o, ll.d), rl = H.rayBoxes([lp.lamp], ll.o, ll.d);
+    if (rs) out.push({ kind: "lampswitch", t: Math.min(rs.t, rl ? rl.t : rs.t) - 1e-3 });
+    else if (rl) out.push({ kind: "lamp", t: rl.t });
     const lm = rayLocal(ray, mouseM()), mp = hw.mouse.pick;
-    const rb = H.rayBoxes([mp.left, mp.right], lm.o, lm.d); if (rb) out.push({ kind: "mousebtn", side: rb.index ? "right" : "left", t: rb.t - 1e-3 });
-    const rm = H.rayBoxes([mp.body], lm.o, lm.d); if (rm) out.push({ kind: "mouse", t: rm.t });
+    const rb = H.rayBoxes([mp.left, mp.right], lm.o, lm.d), rm = H.rayBoxes([mp.body], lm.o, lm.d);
+    if (rb) out.push({ kind: "mousebtn", side: rb.index ? "right" : "left", t: Math.min(rb.t, rm ? rm.t : rb.t) - 1e-3 });
+    else if (rm) out.push({ kind: "mouse", t: rm.t });
     out.sort((a, b) => a.t - b.t);
     return out[0] || null;
   }
@@ -1475,6 +1479,13 @@
       P = { eye: [c[0] + f[0] * d + side[0] * d * 0.18, c[1] + d * 0.3, c[2] + f[2] * d + side[2] * d * 0.18], target: c, fov: 0.5 };
     }
     if (!P) P = { eye: [LIB.x + 0.3, 1.1, LIB.z + 2], target: [LIB.x, 0.2, LIB.z], fov: 0.6 };
+    // The library views are composed for a wide screen; a narrower one backs off until the same
+    // width fits (a phone held upright about three times farther).
+    const asp = canvas.width / Math.max(1, canvas.height);
+    if (place === "library" && asp < 1.6) {
+      const k = Math.min(3.6, 1.6 / asp), t = P.target;
+      P = Object.assign({}, P, { eye: P.eye.map((v, i) => t[i] + (v - t[i]) * k) });
+    }
     return { eye: P.eye, target: P.target, up: [0, 1, 0], fov: P.fov || FOV, shift: [0, -0.04] };
   }
   // Close inspection of one book: the camera comes to it; ↵ opens it where text is available.
@@ -1495,6 +1506,7 @@
     const d = libDrag;
     const r = lib.pick(d.id, { carry: d.shift ? "above" : "single" });
     if (!r || !r.ok) { libDrag = null; return; }
+    status("");
     d.on = true;
     try { canvas.setPointerCapture(d.pid); } catch (_) { /* fine */ }
     canvas.style.cursor = "grabbing";
@@ -1573,7 +1585,11 @@
     let used = true;
     const atScreen = view.to === "screen", loaded = load.s >= 1 && load.dir === 0;
     if ((view.to === "library" || view.to === "book") && load.dir === 0 && libraryKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (e.key === "Escape") { if (expanded) setExpanded(false); else if (load.dir === 0) goFocus("overview"); }   // Esc: back to the whole desk
+    if (e.key === "Escape") {                                              // Esc ladder: shrink, eject, then the whole desk
+      if (expanded) setExpanded(false);
+      else if (load.dir === 0 && loaded && atScreen) eject();
+      else if (load.dir === 0) goFocus("overview");
+    }
     else if (load.dir !== 0) used = true;                                   // mid-load: hold still
     else if (atScreen && loaded) { if (e.key === "ArrowUp") eject(); else used = !!(controller && controller.handleKey && controller.handleKey(e)); }
     else if (view.to === "overview" && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "ArrowDown")) goFocus("disks");
@@ -2152,6 +2168,7 @@
   window.MagDesk = {
     arrive, leave, select, activate, eject, setGroup, syncReader,
     get open() { return open; }, get ready() { return ready; }, get items() { return items.slice(); },
+    pickAt(x, y, all) { const h = pick(x, y); if (all) { const hh = pickHardware(rayAt(x, y)); return { scene: h && h.kind, hw: hh && hh.kind, t: hh && hh.t }; } return h ? h.kind : null; },   // QA: what a click at (x, y) would hit
     debug() {
       const sel = curItem(), f = [...disks.values()].find((d) => !d.leaving && Math.round(d.pos) === 0 && !(sift.active && sift.active.d === d));
       return { selectedId: sel ? sel.id : null, frontId: f ? f.id : null, frontLabelId: f ? f.labelId || null : null,

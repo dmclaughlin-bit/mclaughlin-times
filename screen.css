@@ -68,6 +68,8 @@
   text-align: center;
   color: var(--ms-paper);
   background: var(--ms-vermilion);
+  flex: none;
+  white-space: nowrap;
 }
 .mac-screen .ms-mono { font-family: var(--ms-mono); letter-spacing: 0; }
 .mac-screen .ms-status {
