@@ -22,7 +22,7 @@
     loc = loc || root.location || { search: "", hash: "" };
     let params;
     try { params = new URLSearchParams(loc.search || ""); } catch (_) { params = { has: () => false }; }
-    if (params.has("welcome")) return true;
+    if (params.has("welcome")) return params.get("welcome") !== "0";   // ?welcome forces it, ?welcome=0 skips it
     for (const k of SKIP_PARAMS) if (params.has(k)) return false;
     const hash = String(loc.hash || "").replace(/^#/, "");
     if (hash) return false;                                   // a deep link (#page) goes straight there

@@ -195,7 +195,7 @@
   // screen. Every move starts from wherever the camera actually is (a snapshot), so any place can
   // be reached from any other.
   const view = { to: "overview", from: null, t: 1 };
-  let editing = false;
+  let editing = false, previewPose = null;
   let pendingLoad = null, mounted = false, chassis = null, slipMesh = null, slipTex = null, slipVersionShown = 0;
   const cam = { mode: "reading", t: 1, rect: null, from: null };   // reading · arrive · desk · return
   let power = 0, controller = null, liveShown = false, expanded = false, readerView = null, dirty = true;
@@ -697,6 +697,7 @@
   }
   function cameraPose(aspect) {
     const W = root.clientWidth, H = root.clientHeight;
+    if (previewPose && cam.mode !== "reading") return { eye: previewPose.eye, target: previewPose.target, up: previewPose.up || [0, 1, 0], fov: previewPose.fov || FOV, shift: [0, 0] };
     if (cam.mode === "reading") return readingPose(readerView, W, H);
     if (arranging()) return arrangePose(aspect);
     const A = anchors(aspect);
@@ -1121,7 +1122,9 @@
     else if (!new URLSearchParams(location.search).has("paper")) {
       // app.js loads after the edition, sometimes long after on a busy machine: wait for it.
       while (!window.MagBook) await new Promise((r) => setTimeout(r, 150));
-      if (window.MagBook.spread === 0 && !open) setTimeout(() => { if (!open && window.MagBook.spread === 0) arrive(); }, 200);
+      const Wl = window.MagWelcome, go = () => { if (!open && window.MagBook.spread === 0) arrive(); };
+      if (Wl && Wl.shouldShow()) { Wl.onenter = () => { Wl.markSeen && Wl.markSeen(); }; Wl.show({ backdrop: 0.86 }); setTimeout(go, 150); }
+      else if (window.MagBook.spread === 0 && !open) setTimeout(go, 200);
     }
   }
   // The feed: every item edition.js resolved, each with a stable id (its source id).
@@ -1918,13 +1921,73 @@
     showSelection();
   };
   let arrEl = null;
+  // The owner's camera editor (desk-editor.js) and the independent comparison selectors.
+  function selGet(name) {
+    if (name === "disk") return discovery;
+    if (name === "magazineFlip") { try { return localStorage.getItem("mag-transition") || "a"; } catch (_) { return "a"; } }
+    return sel[name];
+  }
+  function selSet(name, v) {
+    if (name === "disk") { setDiscovery(v); return; }
+    if (name === "magazineFlip") { if (/^[ab]$/.test(v)) try { localStorage.setItem("mag-transition", v); } catch (_) { /* private mode */ } return; }
+    if (name === "library" && /^[ab]$/.test(v)) { sel.library = v; if (lib) lib.setLayout(v); }
+    else if (name === "bookends" && /^(mixed|thinkers|sisyphus)$/.test(v)) { sel.bookends = v; if (lib) lib.setBookends(v, sel.bookendsSwap); }
+    else if (name === "bookendsSwap") { sel.bookendsSwap = !!v; if (lib) lib.setBookends(sel.bookends, sel.bookendsSwap); }
+    else return;
+    saveSel(); hw.A = null;
+    if ((view.to === "library" || view.to === "book") && cam.mode === "desk" && !arranging()) { view.from = cameraPose(canvas.width / Math.max(1, canvas.height)); view.to = "library"; view.t = 0; inspectId = null; }
+    dirty = true; kick();
+  }
+  function editorApi() {
+    const C = window.DeskCameras;
+    const PLACE = { desk: "overview", playback: "screen", libraryA: "library", libraryB: "library", bookInspect: "book" };
+    const placeOf = (v) => PLACE[v] || (/^disk[A-F]$/.test(v) ? "disks" : null);
+    const clean = (P) => P && { eye: P.eye.slice(), target: P.target.slice(), up: (P.up || [0, 1, 0]).slice(), fov: P.fov || FOV };
+    const defaultFor = (v) => {
+      const pl = placeOf(v), M = Motion();
+      if (pl) {
+        const d0 = discovery, l0 = sel.library, b0 = inspectId;
+        if (/^disk/.test(v)) discovery = v[4].toLowerCase();
+        if (v === "libraryA") sel.library = "a"; if (v === "libraryB") sel.library = "b";
+        if (v === "bookInspect" && !inspectId && window.DeskLibrary) inspectId = window.DeskLibrary.IDS[0];
+        try { return clean(placeDefault(pl, anchors())); } finally { discovery = d0; sel.library = l0; inspectId = b0; }
+      }
+      if (v === "insertion" && M.insertionPose) return clean(M.insertionPose(anchors()));
+      if (v === "ejection" && M.ejectionPose) return clean(M.ejectionPose(anchors()));
+      const lp = hw.lamp ? m4.point(lampM(), hw.lamp.light.position) : null;
+      return clean(C.defaults(v, { aspect: canvas.width / Math.max(1, canvas.height), mac: MAC, screen: SCREEN, slot: SLOT, bounds: CHASSIS_BOUNDS, holder: HOLDER, mag: MAG, library: LIB, shelf: LIB, lamp: lp && { x: lp[0], y: lp[1], z: lp[2] } }));
+    };
+    const go = (v) => {
+      const pl = placeOf(v);
+      if (/^disk[A-F]$/.test(v)) { if (discovery !== v[4].toLowerCase()) { setDiscovery(v[4].toLowerCase()); return; } }
+      if (v === "libraryA" || v === "libraryB") selSet("library", v === "libraryA" ? "a" : "b");
+      if (v === "bookInspect" && !inspectId && window.DeskLibrary) inspectId = window.DeskLibrary.IDS[0];
+      if (pl && cam.mode === "desk" && !arranging()) goFocus(pl);
+    };
+    return {
+      views: C.VIEWS,
+      current: () => viewName(view.to) || "desk",
+      go,
+      pose: (v) => clean(C.get(v, undefined, { fallback: true })) || defaultFor(v),
+      preview(v, pose) { editing = true; previewPose = pose; dirty = true; kick(); },
+      commit() { editing = false; previewPose = null; dirty = true; kick(); },
+      cancel() { editing = false; previewPose = null; dirty = true; kick(); },
+      reset(v) { try { C.clear(v, C.currentClass()); } catch (_) { /* nothing saved */ } editing = false; previewPose = null; dirty = true; kick(); },
+      replay(v) {
+        const pl = placeOf(v); editing = false; previewPose = null;
+        if (pl && cam.mode === "desk" && !arranging()) { view.from = overviewPose(anchors()); view.to = pl; view.t = 0; syncButtons(); }
+        dirty = true; kick();
+      },
+      selectors: { get: selGet, set: selSet },
+    };
+  }
   function saveDiscCams() { try { localStorage.setItem(DISC_CAMS_KEY, JSON.stringify(discCams)); } catch (_) { /* private mode */ } }
   function syncDisc(note) {
     if (!arrEl) return;
     arrEl.querySelector(".desk-disc__name").textContent = discovery.toUpperCase() + " · " + DISC_NAMES[discovery];
     arrEl.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === discovery)));
     const c = { ...CAM_ZERO, ...(discCams[discovery] || {}) };
-    arrEl.querySelectorAll("input[data-c]").forEach((r) => { r.value = c[r.dataset.c]; });
+    arrEl.querySelectorAll(".desk-disc input[data-c]").forEach((r) => { r.value = c[r.dataset.c]; });
     if (note != null) arrEl.querySelector(".desk-disc__note").textContent = note;
   }
   // Switch version: the same selected item stays in front; the camera and the paper re-enter.
@@ -1969,18 +2032,10 @@
         <div class="desk-arrange__head"><strong>Disk mode</strong><span class="desk-disc__name"></span></div>
         <div class="desk-disc__versions" role="group" aria-label="Version">
           <button type="button" data-v="a" title="Face-on">A</button><button type="button" data-v="b" title="Archive">B</button><button type="button" data-v="c" title="Film">C</button><button type="button" data-v="d" title="Editorial">D</button><button type="button" data-v="e" title="Type only">E</button><button type="button" data-v="f" title="Browse by touch">F</button>
-          <button type="button" data-d="replay" title="Replay the paper's entrance">Replay entrance</button>
         </div>
-        <div class="desk-disc__cam">
-          <label>Turn <input type="range" data-c="yaw" min="-0.6" max="0.6" step="0.01"></label>
-          <label>Tilt <input type="range" data-c="pitch" min="-0.35" max="0.35" step="0.01"></label>
-          <label>Distance <input type="range" data-c="dist" min="-0.8" max="1.2" step="0.01"></label>
-          <label>Side <input type="range" data-c="x" min="-0.4" max="0.4" step="0.005"></label>
-          <label>Height <input type="range" data-c="y" min="-0.25" max="0.35" step="0.005"></label>
-        </div>
-        <div class="desk-arrange__btns"><button type="button" data-d="save">Save this camera</button><button type="button" data-d="camreset">Reset camera</button></div>
         <p class="desk-disc__note"></p>
       </section>
+      <section class="desk-camedit" aria-label="Cameras and comparisons"></section>
       <div class="desk-arrange__head"><strong>Arrange the desk</strong><button type="button" data-a="toggle">Try it out</button></div>
       <div class="desk-arrange__body">
         <p class="desk-arrange__help">Drag an object to move it. Shift-drag, or Q and E, to turn it. Arrow keys nudge the selected one (Shift for bigger steps). Drag the bare desk to look around; scroll to zoom. The dashed line is where the magazine lies open.</p>
@@ -1990,8 +2045,9 @@
         <div class="desk-arrange__btns"><button type="button" data-a="copy">Copy layout</button><button type="button" data-a="reset">Reset to default</button></div>
       </div>`;
     root.appendChild(arrEl);
+    if (window.DeskEditor && window.DeskCameras) { try { window.DeskEditor.mount(arrEl.querySelector(".desk-camedit"), editorApi()); } catch (err) { console.warn("The camera editor didn't mount:", err); } }
     arrEl.addEventListener("input", (e) => {
-      const r = e.target.closest("input[data-c]"); if (!r) return;
+      const r = e.target.closest(".desk-disc input[data-c]"); if (!r) return;
       discCams[discovery] = { ...CAM_ZERO, ...(discCams[discovery] || {}), [r.dataset.c]: +r.value };
       if (view.to !== "disks" && !arranging()) goFocus("disks");
       syncDisc("Not saved yet."); dirty = true; kick();
