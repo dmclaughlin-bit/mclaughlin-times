@@ -861,7 +861,10 @@
     if (SM && shelfVAO) {
       gl.uniformMatrix4fv(u.uM, false, W(SM));
       gl.bindVertexArray(shelfVAO.vao);
-      for (const name in shelfVAO.parts) { setSurface(u, DL.materials.shelf[name] || DL.materials.shelf.wood); drawPart(shelfVAO, name); }
+      for (const name in shelfVAO.parts) {
+        const m = DL.materials.shelf[name] || DL.materials.shelf.wood;
+        setSurface(u, name === "wood" ? Object.assign({}, m, { color: [0.05, 0.026, 0.014] }) : m); drawPart(shelfVAO, name);   // satin walnut, darker than the preview bench
+      }
     }
     for (const b of lib.bookends()) {
       const v = sculptGL[b.kind]; if (!v) continue;
@@ -1454,6 +1457,12 @@
     const DL = window.DeskLibrary;
     const C = DL && lib ? DL.cameras(lib, place === "book" ? inspectId : null) : null;
     let P = C && (sel.library === "b" ? C.libraryB : C.libraryA);
+    if (P && sel.library === "b" && place === "library") {
+      // The shelf: near-frontal on all six spines, the tallest hardcover and both bookends in frame.
+      const o = lib.originB || LIB, c = Math.cos(o.a || 0), sn = Math.sin(o.a || 0), loc = (x, z) => [o.x + c * x + sn * z, o.z - sn * x + c * z];
+      const E = loc(0.12, 2.55), T = loc(0, 0);
+      P = { eye: [E[0], 1.05, E[1]], target: [T[0], 0.4, T[1]], fov: 0.6 };
+    }
     // A book in close inspection: square on to its own spine (in a pile the covers hide each
     // other; the spine always shows), a touch above, at a small three-quarter turn.
     const BM = place === "book" && inspectId && lib && lib.matrices()[inspectId];
@@ -1462,7 +1471,7 @@
       let n = [BM[8], BM[9], BM[10]]; const nl = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map((v) => v / nl);   // the spine's outward normal (local +z)
       if (Math.abs(n[1]) > 0.7) n = [BM[0], 0, BM[2]];                       // an upright book on the shelf: its spine faces local +x? keep a horizontal view
       const h = Math.hypot(n[0], n[2]) || 1, f = [n[0] / h, 0, n[2] / h], side = [f[2], 0, -f[0]];
-      const d = 0.62 + u.h * 0.55;
+      const d = 0.5 + u.h * 1.25;                                              // the whole spine in frame at fov 0.5
       P = { eye: [c[0] + f[0] * d + side[0] * d * 0.18, c[1] + d * 0.3, c[2] + f[2] * d + side[2] * d * 0.18], target: c, fov: 0.5 };
     }
     if (!P) P = { eye: [LIB.x + 0.3, 1.1, LIB.z + 2], target: [LIB.x, 0.2, LIB.z], fov: 0.6 };

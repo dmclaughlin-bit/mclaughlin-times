@@ -204,7 +204,7 @@ body.desk-mode .stage, body.desk-mode .controls, body.desk-mode .hint { visibili
   .desk-lib__title { flex-basis: 100%; text-align: center; font-size: 15px; }
 }
 /* Overlays that sit over the open desk (z-index 100): a book being read. */
-.bookreader { z-index: 220; }
+body .bookreader { z-index: 220; }
 
 /* At the disks: navigation, position and Load Disk side by side at the bottom centre; nothing else
    sits outside the disk (MASTER §5). */
