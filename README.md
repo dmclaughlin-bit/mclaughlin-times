@@ -170,17 +170,19 @@ does that and then runs the transition. `?transition=a` or `?transition=b` force
 that load. Nothing is chosen permanently.
 
 **The desk is home.** Once the 3D desk has built, the paper is put down and the camera shows the
-whole desk: the magazine, the disk holder, the paper slip and the Mac. Click any of them (or use
-the header links Desk · Paper · Disks · Mac) to go there. Esc always comes back to the whole desk; in
+whole desk: the books, the magazine, the disk holder, the Mac, its keyboard and mouse, and the lamp. Click any of them (or use
+the header links Desk · Paper · Books · Disks · Mac) to go there. Esc always comes back to the whole desk; in
 the reader, Esc or **Desk** closes the paper and returns to it. Leaving the Mac keeps the disk in
 the drive and pauses it; choosing another disk puts the first back in its slot. `?paper` keeps the
 paper open on load.
 
-**Comparing the disk discovery versions.** `http://127.0.0.1:8000/?compare` opens a small panel
-on the desk: A (Floating Editorial Slip), B (Physical Archive) and C (Cinematic Editorial Preview),
-camera sliders that are saved per version, and **Replay entrance** for the paper's lift. The last
-version chosen is remembered; `?discovery=a|b|c` picks one directly. None of them is final yet. The
-shared interfaces are in `docs/discovery-contract.md`; recordings are in `recordings/discovery/`.
+**The owner panel.** `http://127.0.0.1:8000/?compare` opens a panel on the desk. It holds the
+disk modes **A–F** (D Editorial is the default), the camera editor (pick a view, orbit, tilt,
+dolly, lens and pan with a live preview; **Save** keeps it for this viewport class, with earlier
+saves under **Earlier**; **Export / Import** move them as JSON) and the independent selectors:
+magazine transition A/B, library A (stack) / B (shelf), bookends (Mixed, Two Thinkers, Two
+Sisyphus, Swap) and disk mode. `?disk=a…f`, `?library=a|b` and `?bookends=mixed|thinkers|sisyphus`
+pick one for a load. The shared interfaces are in `docs/reader-desk-contract.md`.
 
 **Arranging the desk (development only).** `http://127.0.0.1:8000/?arrange` goes straight to the
 desk with an overhead view. Drag the magazine, the disk holder or the Mac (it carries its keyboard
@@ -190,17 +192,36 @@ view would catch. **Try it out** runs the desk normally with the new layout. The
 in that browser (and used on every visit) until **Reset to default**; **Copy layout** gives the
 numbers to fix in `desk.js`.
 
+**Welcome.** The first visit in a session opens on the blackletter masthead and one **Enter**
+(`welcome.js`) over the dimmed desk. `?welcome` shows it again; `?welcome=0` skips it.
+
 **At the desk.** Every item in the edition's feed (films, YouTube videos and Shorts, X posts,
-articles) gets its own 3.5" disk (`desk-objects.js`: solid shell, bevels, metal shutter, recessed
-handwritten tape label "TYPE · title"). The disks stand in an acrylic holder. Missing data is
+articles) gets its own 3.5" disk (`desk-objects.js`), and the front disk carries the whole preview
+on its printed label (`disk-label.js`: format line, headline, still, credit, catalog number). There
+is no separate paper slip. Disks further back show only their format and number. Missing data is
 reported (`window.MAG_SCREEN_MISSING`), never made up.
 
-- **← / →**, a swipe, the wheel, or **‹ ›** under the holder sift the disks. The chosen disk stands in
-  front of the holder, and the lower-left description and the Mac's screen follow it.
-- **Enter / ↓ / Space** or a click loads it: the disk lifts over the lip, goes in label up and
-  shutter first, and the camera comes square to the screen. **→ / ←** while loaded change items
-  straight away. **Esc / ↑** ejects it back to the same item, and **Esc** again returns to the paper.
-  Clicking the magazine on the desk does the same.
+- **← / →**, a swipe, the wheel, or **‹ ›** sift the disks, one disk per gesture. The counter and
+  **Load Disk** sit at the bottom centre.
+- **Enter / ↓ / Space** or **Load Disk** loads it: the disk lifts over the holder's lip and travels
+  shutter first above the keyboard into the slot while the screen powers on. **Esc / ↑ / Eject**,
+  or **Power** while loaded, ejects the same disk back to the front of the holder; **Esc** again
+  returns to the whole desk.
+- **The hardware works.** The keyboard's keys travel and do what the real key does here (click a
+  cap, or watch it go down as you type); the mouse can be dragged and its cable follows; the
+  Edison lamp turns on and off from its rotary switch or bulb; the Mac has separate **Power** and
+  **Eject** buttons (Power alone wakes or sleeps an empty screen).
+
+**The library.** Six books at their real trim sizes stand at the rear left: Into the Wild,
+Fahrenheit 451, 1984, Elon Musk, The Iliad and My Inventions (`desk-library.js`). Layout A is a
+stack you can rearrange: drag a book to move it, Shift-drag to carry the books above it, Q / E or
+the wheel to turn it while held; spots that won't hold a book (off the desk, on a bookend, an
+unstable overhang) send it back. **Undo**, **Reset** and the arrangement are kept in the browser.
+Layout B is a walnut shelf. The bookends are bronze: Rodin's Thinker (after the Cleveland Museum
+of Art cast, accession 1917.42) and a Sisyphus. Click a book (or ← / → then **Enter**) to inspect its
+spine; **Read** opens the reader (`book-reader.js`: page turns, text size, chapters, bookmarks)
+where a public-domain text is on file, and an edition card otherwise. See `docs/library-editions.md`
+for what is and isn't included.
 - **All · Watch · Read · Posts** (or **1–4**) filter the disks.
 - On the screen (`screen.js`), videos use our own controls (play, ±10 s, seek, speed, volume,
   captions where the provider offers them, fullscreen, Expand). X posts use X's embed with a direct
@@ -212,6 +233,9 @@ cover. One animation runs it, while the settled cover is in view, in the reader 
 Turning pages and the camera move show a still of the same canvas. It pauses when hidden, in a
 hidden tab, or when you pause it, and honours reduced motion. Add `?cover=edition` to show the
 edition's own cover instead.
+
+**Tests.** `sh tests/run.sh` runs the headless unit suites (Node only): cameras, desk objects,
+disk modes, library, motion, screen and welcome.
 
 **Rendering cost.** Frames are drawn only when something changes: the reader's camera, a camera
 move, a disk in motion, or a new cover frame while the cover is visible. Objects outside the view
