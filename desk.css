@@ -187,3 +187,31 @@ body.desk-mode .stage, body.desk-mode .controls, body.desk-mode .hint { visibili
    stays for assistive technology only; nothing but navigation, position and Load sits outside. */
 .desk .desk-cap__fb { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; display: block !important; }
 .desk .desk-cap:not(:has(.desk-cap__status:not([hidden]))) { background: transparent; padding: 0; }
+
+/* The books: a quiet bar along the bottom while in the library or inspecting a book. */
+.desk-lib { position: absolute; left: 50%; bottom: 30px; translate: -50% 0; display: flex; align-items: center; gap: 10px;
+  max-width: calc(100% - 40px); color: #F5F2EB; }
+.desk-lib[hidden] { display: none; }
+.desk-lib__title { font: italic 17px/1.25 Newsreader, serif; margin-right: 8px; max-width: 46ch; }
+.desk-lib button { font: 600 11px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 12px 16px; border: 1px solid rgba(245, 242, 235, 0.42); background: rgba(10, 10, 9, 0.72); color: inherit; white-space: nowrap; }
+.desk-lib button:hover, .desk-lib button:focus-visible { border-color: #F5F2EB; }
+.desk-lib button[hidden] { display: none; }
+.desk-lib kbd { font: inherit; opacity: 0.6; }
+.desk.is-library .desk-hint { opacity: 0; }
+@media (max-width: 760px) {
+  .desk-lib { flex-wrap: wrap; justify-content: center; bottom: 16px; }
+  .desk-lib__title { flex-basis: 100%; text-align: center; font-size: 15px; }
+}
+/* Overlays that sit over the open desk (z-index 100): a book being read. */
+.bookreader { z-index: 220; }
+
+/* At the disks: navigation, position and Load Disk side by side at the bottom centre; nothing else
+   sits outside the disk (MASTER §5). */
+.desk.is-disk-dock .desk-count { left: 50%; top: auto; bottom: 34px; translate: calc(-100% - 18px) 0; font: 500 17px/1 "IBM Plex Mono", monospace; letter-spacing: 0.12em; }
+.desk.is-disk-dock:not(.is-loaded) .desk-actions { left: 50%; right: auto; translate: 18px 0; }
+.desk.is-disk-dock:not(.is-loaded) .desk-load { padding: 14px 22px; font-size: 12px; border-color: rgba(245, 242, 235, 0.7); background: rgba(10, 10, 9, 0.6); }
+@media (max-width: 760px) {
+  .desk.is-disk-dock .desk-count { left: 14px; translate: 0 0; bottom: 22px; }
+  .desk.is-disk-dock:not(.is-loaded) .desk-actions { left: auto; right: 14px; translate: 0 0; }
+}

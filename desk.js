@@ -38,6 +38,7 @@
   const MAG = { x: -2.75, z: 0.6, a: 0.06, w: 0.62, l: 0.805, t: 0.016 };  // the closed magazine (centre)
   const HOLDER = { x: -1.6, z: 0.36, a: 0.2 };                            // bottom-front-centre, turned to the viewer
   const MAC = { x: 0, z: 0, a: 0 };                                          // the Mac with its keyboard and mouse (one model)
+  const LIB = { x: -3.0, z: -0.64, a: 0.05 };                                // the books and their bookends, rear left (centre)
   const macM = () => m4.pose([MAC.x, 0, MAC.z], MAC.a, 0);
   // ?arrange: drag the objects about the desk. An arrangement saved in this browser applies on
   // every visit (with or without ?arrange) until it is reset, so it can be tried for real.
@@ -59,8 +60,22 @@
   })();
   const discCams = (() => { try { const o = JSON.parse(localStorage.getItem(DISC_CAMS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (_) { return {}; } })();
   const CAM_ZERO = { yaw: 0, pitch: 0, dist: 0, x: 0, y: 0 };
-  const LAYOUT_OBJ = { magazine: MAG, holder: HOLDER, mac: MAC };
-  const DEFAULT_LAYOUT = JSON.parse(JSON.stringify({ magazine: { x: MAG.x, z: MAG.z, a: MAG.a }, holder: HOLDER, mac: MAC }));
+  const LAYOUT_OBJ = { magazine: MAG, holder: HOLDER, mac: MAC, library: LIB };
+  const DEFAULT_LAYOUT = JSON.parse(JSON.stringify({ magazine: { x: MAG.x, z: MAG.z, a: MAG.a }, holder: HOLDER, mac: MAC, library: LIB }));
+  // The owner's independent comparison choices (MASTER §8): each one is kept when another changes.
+  const SEL_KEY = "mag-desk-selectors-v1", LIB_KEY = "mag-library-v1";
+  const sel = (() => {
+    const d = { library: "a", bookends: "mixed", bookendsSwap: false };
+    try { const o = JSON.parse(localStorage.getItem(SEL_KEY) || "{}"); if (o && typeof o === "object") Object.assign(d, o); } catch (_) { /* defaults */ }
+    const q = new URLSearchParams(location.search);
+    if (/^[ab]$/.test(q.get("library") || "")) d.library = q.get("library");
+    if (/^(mixed|thinkers|sisyphus)$/.test(q.get("bookends") || "")) d.bookends = q.get("bookends");
+    if (!/^[ab]$/.test(d.library)) d.library = "a";
+    if (!/^(mixed|thinkers|sisyphus)$/.test(d.bookends)) d.bookends = "mixed";
+    d.bookendsSwap = !!d.bookendsSwap;
+    return d;
+  })();
+  const saveSel = () => { try { localStorage.setItem(SEL_KEY, JSON.stringify(sel)); } catch (_) { /* private mode */ } };
   try {
     const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null");
     if (saved) for (const k in LAYOUT_OBJ) for (const f of ["x", "z", "a"]) if (saved[k] && Number.isFinite(saved[k][f])) LAYOUT_OBJ[k][f] = saved[k][f];
@@ -120,7 +135,7 @@
       <span class="desk-mast">The McLaughlin Times</span><span class="desk-onscreen">On screen</span>
       <nav class="desk-filter" aria-label="Show">${Object.entries(GROUPS).map(([k, v]) => `<button type="button" data-g="${k}" aria-pressed="${k === "all"}">${v}</button>`).join("")}</nav>
       <nav class="desk-nav" aria-label="Go to">
-        <button type="button" data-go="overview" title="The whole desk (Esc)">Desk</button><button type="button" data-go="paper" title="Read the paper">Paper</button><button type="button" data-go="disks" title="The disks">Disks</button><button type="button" data-go="screen" title="The Mac">Mac</button>
+        <button type="button" data-go="overview" title="The whole desk (Esc)">Desk</button><button type="button" data-go="paper" title="Read the paper">Paper</button><button type="button" data-go="library" title="The books">Books</button><button type="button" data-go="disks" title="The disks">Disks</button><button type="button" data-go="screen" title="The Mac">Mac</button>
       </nav>
     </header>
     <div class="desk-cap" aria-live="polite">
@@ -132,6 +147,13 @@
       <button type="button" class="desk-load">Load disk <kbd>↵</kbd></button>
       <button type="button" class="desk-eject" hidden>Eject <kbd>↑</kbd></button>
       <button type="button" class="desk-expand" hidden>Expand</button>
+    </div>
+    <div class="desk-lib" hidden role="group" aria-label="The books">
+      <span class="desk-lib__title" aria-live="polite"></span>
+      <button type="button" class="desk-lib__read" hidden>Read <kbd>↵</kbd></button>
+      <button type="button" class="desk-lib__undo">Undo</button>
+      <button type="button" class="desk-lib__reset">Reset</button>
+      <button type="button" class="desk-lib__back">Back <kbd>Esc</kbd></button>
     </div>
     <p class="desk-hint">Click the paper, the disks or the Mac · ← → sift · ↵ load · Esc back to the desk</p>
     <p class="desk-macnote" hidden>No disk in the drive. Choose one from the <button type="button" data-go2="disks">disks</button>.</p>
@@ -149,6 +171,18 @@
   let model = null, prog = {}, quad = null, floppy = null, holder = null, magMesh = null;
   let coverTex = null, coverFrame = -1, coverFallback = null;
   let atlas = null, atlasTex = null, atlasVersion = -1;
+  // The library: one Library (stack A or shelf B), a mesh and a printed cover per book, the shelf,
+  // and the two sculptures (built once, lazily: each takes about a second).
+  let lib = null, shelfVAO = null;
+  // The hardware (desk-hardware.js): the keyboard (per-key travel), the wired mouse and its cable,
+  // the Edison lamp with its rotary switch; the chassis's own power and eject buttons.
+  const hw = { kb: null, mouse: null, cable: null, lamp: null, press: null, pressT: null, runs: null,
+    mousePose: null, btn: { left: 0, right: 0 }, btnT: { left: 0, right: 0 }, chassisBtn: { power: 0, eject: 0 }, chassisBtnT: { power: 0, eject: 0 },
+    lampOn: 1, lampT: 1, switchA: 0, wakeOn: false, wakeU: 0, sleepU: 0, A: null };
+  let pw = { indicator: 0, dot: 0, line: 0, settle: 0, glow: 0, scalar: 0 };
+  const bookGL = {};                 // id → { vao, tex, mats }
+  const sculptGL = {};               // 'thinker' | 'sisyphus' → vao
+  let inspectId = null, libKbd = 0, libDrag = null, libPreview = null;
   // On-disk labels (disk-label.js): a few high-resolution canvases for the front disk and its
   // neighbours, one atlas of small labels for the rest. Each GL texture is re-uploaded only when its
   // canvas's version changes.
@@ -161,6 +195,7 @@
   // screen. Every move starts from wherever the camera actually is (a snapshot), so any place can
   // be reached from any other.
   const view = { to: "overview", from: null, t: 1 };
+  let editing = false;
   let pendingLoad = null, mounted = false, chassis = null, slipMesh = null, slipTex = null, slipVersionShown = 0;
   const cam = { mode: "reading", t: 1, rect: null, from: null };   // reading · arrive · desk · return
   let power = 0, controller = null, liveShown = false, expanded = false, readerView = null, dirty = true;
@@ -207,21 +242,23 @@
     if (mip) gl.generateMipmap(gl.TEXTURE_2D);
   }
   // A mesh from plain arrays: positions, normals, uvs, indices, and named index ranges.
-  function meshVAO(m) {
+  function meshVAO(m, dynamic) {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const put = (data, loc, size) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      return b;
     };
-    put(m.pos, 0, 3); put(m.nor, 1, 3); put(m.uv, 2, 2);
+    const bufs = { pos: put(m.pos, 0, 3), nor: put(m.nor, 1, 3), uv: put(m.uv, 2, 2) };
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     const parts = {};
     for (const p of m.parts) parts[p.name] = p;
-    return { vao, parts, slots: m.slots };
+    return { vao, parts, slots: m.slots, bufs };
   }
 
   /* ---------- Shaders ---------- */
@@ -330,6 +367,7 @@
       holderDims: holder && holder.dims, viewH: root.clientHeight, chassisBounds: CHASSIS_BOUNDS,
       version: discovery, camAdjust: { ...CAM_ZERO, ...(discCams[discovery] || {}) },
       paperDims: (window.DeskSlip && window.DeskSlip.dims && window.DeskSlip.dims[discovery]) || { w: SLIP.w, l: SLIP.l },
+      ...hardwareAnchors(),
     };
   }
   const Motion = () => window.DeskMotion;
@@ -486,6 +524,7 @@
     root.dataset.focus = view.to;
     root.querySelectorAll(".desk-nav button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === view.to)));
     $(".desk-macnote").hidden = !(view.to === "screen" && view.t >= 1 && load.s <= 0 && load.dir === 0);
+    syncLibUI();
   }
   // Go to a place on the desk. The disk stays in the drive when you leave the Mac (its playback
   // pauses) and the picture comes back when you return.
@@ -518,6 +557,10 @@
   }
   function activate() {
     const it = curItem();
+    if (it && Motion().loadPlan && load.dir === 0 && load.s <= 0) {
+      const plan = Motion().loadPlan(anchors());
+      if (plan && plan.ok === false) { status("The way to the drive is blocked: move the books or the disks first."); return; }
+    }
     if (!it || cam.mode !== "desk" || load.dir !== 0) return;
     if (load.s >= 1) {                                         // another disk is in the drive
       if (it.id === load.id) { goFocus("screen"); return; }
@@ -670,7 +713,20 @@
     if (cam.mode === "return") return mixPose(cam.from, readingPose(cam.rect, W, H), ease(cam.t), 0.2);
     return settled;
   }
+  // The owner's saved camera for this place and this size of screen (desk-cameras.js), if any.
+  function viewName(place) {
+    return ({ overview: "desk", disks: "disk" + discovery.toUpperCase(), screen: "playback", library: sel.library === "b" ? "libraryB" : "libraryA", book: "bookInspect" })[place] || null;
+  }
   function placePose(place, A) {
+    const C = window.DeskCameras, name = viewName(place);
+    if (C && name && !editing) {
+      const o = C.get(name, undefined, { fallback: true });
+      if (o && o.eye && o.target) return { eye: o.eye, target: o.target, up: o.up || [0, 1, 0], fov: o.fov || FOV, shift: o.shift || [0, 0] };
+    }
+    return placeDefault(place, A);
+  }
+  function placeDefault(place, A) {
+    if (place === "library" || place === "book") return libraryPose(place);
     if (place === "disks") return Motion().browsePose(A);
     if (place === "screen") return Motion().watchPose(A);
     return overviewPose(A);
@@ -682,9 +738,12 @@
     const add4 = (q, y) => q.forEach(([x, z]) => pts.push([x, y, z]));
     add4(footprint(MAG, [-MAG.w / 2, -MAG.l / 2], [MAG.w / 2, MAG.l / 2]), 0.02);
     add4(boxPrint("holder"), 0); add4(boxPrint("holder"), 0.4);
+    if (lib) { add4(boxPrint("library"), 0); add4(boxPrint("library"), 0.42); }
     add4(A.slipPrint(), 0);
     const CB = CHASSIS_BOUNDS;
     add4(footprint(MAC, [CB[0][0], CB[0][2]], [0.86, 0.86]), 0); add4(footprint(MAC, [CB[0][0], CB[0][2]], [CB[1][0], CB[1][2]]), CB[1][1]);
+    if (hw.lamp) { const L = hw.lamp.pick.lamp, LM = lampM(); for (let i = 0; i < 8; i++) pts.push(m4.point(LM, [i & 1 ? L.hi[0] : L.lo[0], i & 2 ? L.hi[1] : L.lo[1], i & 4 ? L.hi[2] : L.lo[2]])); }
+    if (hw.mouse) { const B = hw.mouse.pick.body, MM3 = mouseM(); for (let i = 0; i < 8; i++) pts.push(m4.point(MM3, [i & 1 ? B.hi[0] : B.lo[0], i & 2 ? B.hi[1] : B.lo[1], i & 4 ? B.hi[2] : B.lo[2]])); }
     let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     for (const p of pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
     const target = [(lo[0] + hi[0]) / 2, 0.12, (lo[2] + hi[2]) / 2];
@@ -731,6 +790,7 @@
     get mac() { return [m4.point(macM(), [-0.05, 0.45, 0.15]), 1.2]; },
     get holder() { return [m4.point(holderM(), [0, 0.2, -0.16]), 0.4]; },
     get mag() { return [[MAG.x, 0.01, MAG.z], 0.55]; },
+    get lib() { return [[LIB.x, 0.25, LIB.z], 1.15]; },
   };
 
   /* ---------- Drawing ---------- */
@@ -742,36 +802,72 @@
     gl.uniform3fv(u.uEmit, o.emit || [0, 0, 0]);
   }
   const drawPart = (m, name) => { const p = m.parts[name]; if (p && p.count) gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4); };
-  const PLASTIC = { color: [0.022, 0.022, 0.025], rough: 0.46, spec: 0.045 };   // black, textured shell
-  const METAL = { color: [0.73, 0.74, 0.76], rough: 0.3, spec: 0.5, metal: 1 };
+  const PLASTIC = { mode: 11, color: [0.022, 0.022, 0.025], rough: 0.46, spec: 0.045 };   // black, fine-grained ABS shell
+  const METAL = { mode: 8, color: [0.62, 0.63, 0.65], rough: 0.32, spec: 0.5, metal: 1 };      // brushed steel shutter and hub
+  let curW = (M) => M;
   function drawScene(mirror, coverLit) {
     const u = prog.model.u, fade = mirror ? 0.16 : 0;
     const W = (M) => (mirror ? m4.mul(MIRROR, M) : M);
+    curW = W;
     gl.useProgram(prog.model.p);
     gl.uniformMatrix4fv(u.uVP, false, vp);
     gl.uniform3fv(u.uCam, eye);
     gl.uniform1f(u.uFade, fade);
     gl.uniform1f(u.uGlow, 0);
     gl.uniform1f(u.uPower, power);
+    if (u.uCrt) gl.uniform3f(u.uCrt, pw.line, pw.settle, 1);
+    setLampUniforms(u);
     gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE0);
     const vis = (b) => inView(mirror ? [b[0][0], -b[0][1], b[0][2]] : b[0], b[1]);
     // The Mac.
     if (vis(BOUNDS.mac)) {
       gl.uniformMatrix4fv(u.uM, false, W(macM()));
-      if (model) {
+      if (hw.kb) drawHardware(u, W);
+      else if (model) {
         gl.bindVertexArray(model.vao);
         for (const d of model.draws) {
           setSurface(u, { color: d.color, rough: d.rough, spec: d.spec });
           gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, d.first * 4);
         }
       }
+      gl.uniformMatrix4fv(u.uM, false, W(macM()));          // the hardware above set its own matrices
       drawChassis(u);
     }
     if (PAPER_LIVE) { if (paper.draws.length) drawPaper(u, W); else drawSlip(u, W); }
     // The magazine (while reading, the page engine draws it, exactly here).
     if (cam.mode !== "reading" && vis(BOUNDS.mag)) drawMagazine(u, W, coverLit);
+    drawLibrary(u, W, vis);
     drawDisks(u, W, vis, mirror);
+    if (hw.lamp) drawLampGlass(u, W, mirror);
+  }
+  // The books (printed covers, page blocks, boards), the shelf in layout B, the two bronze bookends.
+  function drawLibrary(u, W, vis) {
+    if (!lib || !vis(BOUNDS.lib)) return;
+    const DL = window.DeskLibrary, M = lib.matrices(), held = lib.held && lib.held.id;
+    for (const id in M) {
+      const g = bookGL[id]; if (!g) continue;
+      gl.uniformMatrix4fv(u.uM, false, W(M[id]));
+      gl.bindVertexArray(g.vao.vao);
+      gl.bindTexture(gl.TEXTURE_2D, g.tex);
+      const ghost = held === id && libPreview && !libPreview.valid;   // a drop here would be refused
+      for (const name in g.vao.parts) {
+        const m = g.mats[name] || { color: [0.5, 0.5, 0.5] };
+        setSurface(u, ghost ? Object.assign({}, m, { lit: 0.55 }) : m); drawPart(g.vao, name);
+      }
+    }
+    const SM = lib.shelfMatrix && lib.shelfMatrix();
+    if (SM && shelfVAO) {
+      gl.uniformMatrix4fv(u.uM, false, W(SM));
+      gl.bindVertexArray(shelfVAO.vao);
+      for (const name in shelfVAO.parts) { setSurface(u, DL.materials.shelf[name] || DL.materials.shelf.wood); drawPart(shelfVAO, name); }
+    }
+    for (const b of lib.bookends()) {
+      const v = sculptGL[b.kind]; if (!v) continue;
+      gl.uniformMatrix4fv(u.uM, false, W(b.matrix));
+      gl.bindVertexArray(v.vao);
+      for (const name in v.parts) { setSurface(u, name === "felt" ? DL.materials.felt : DL.materials.bronze); drawPart(v, name); }
+    }
   }
   // The widescreen: warm ivory moulding, the glass (dark until a disk goes in), the amber lamp.
   function drawChassis(u) {
@@ -780,7 +876,14 @@
     for (const name in chassis.parts) {
       let o = Object.assign({ color: [0.78, 0.72, 0.6], rough: 0.5, spec: 0.04 }, chassis.materials[name] || {}, { mode: 0 });
       if (name === "glass") o = { mode: 5 };
-      else if (name === "lamp") o = Object.assign({}, o, { color: o.color.map((c) => c * (0.15 + 0.85 * power)), emit: [2.6 * power, 1.15 * power, 0.22 * power] });
+      else if (name === "lamp") { const k = pw.indicator; o = Object.assign({}, o, { color: o.color.map((c) => c * (0.15 + 0.85 * k)), emit: [2.6 * k, 1.15 * k, 0.22 * k] }); }
+      const C = window.MacChassis;
+      if ((name === "power" || name === "eject") && C && C.pressMatrix && hw.chassisBtn[name] > 0) {
+        gl.uniformMatrix4fv(u.uM, false, curW(m4.mul(macM(), C.pressMatrix(name, hw.chassisBtn[name]))));
+        setSurface(u, o); drawPart(chassis, name);
+        gl.uniformMatrix4fv(u.uM, false, curW(macM()));
+        continue;
+      }
       setSurface(u, o); drawPart(chassis, name);
     }
   }
@@ -843,6 +946,7 @@
     gl.uniformMatrix4fv(u.uVP, false, vp);
     gl.uniformMatrix4fv(u.uM, false, new Float32Array([24, 0, 0, 0, 0, 0, -24, 0, 0, 1, 0, 0, -0.8, 0, 0, 1]));
     gl.uniform3fv(u.uEye, eye);
+    setLampUniforms(u);
     gl.uniform3f(u.uMac, MAC.x, MAC.z, MAC.a);
     const sp = m4.point(magM(), [-MAG.w / 2, 0, 0]);
     gl.uniform4f(u.uOut, sp[0], sp[2], MAG.w, MAG.l / 2); gl.uniform1f(u.uOutA, MAG.a); gl.uniform1f(u.uArr, arranging() ? 1 : 0);
@@ -855,6 +959,7 @@
     putBox([hc[0], hc[2]], [0.18, 0.14], HOLDER.a, 260, 0.42);
     if (paper.draws.length) for (const c of paper.draws) { const sh = c.res.shadow; putBox([sh.x, sh.z], [sh.w, sh.l], sh.a, sh.soft, sh.alpha); }
     else if (PAPER_LIVE) { const sc = m4.point(slipM(), [0, 0, 0]); putBox([sc[0], sc[2]], [SLIP.w / 2, SLIP.l / 2], HOLDER.a + SLIP.a, 1600, 0.35); }
+    if (lib) { const B = libraryBox(); putBox([B.x, B.z], [B.hw, B.hd], LIB.a, 520, 0.5); }
     const ld = busy() && disks.get(load.id);                  // the travelling disk's shadow
     if (ld) { const D = diskMatrix(ld); putBox([D[12], D[14]], [DISK.w / 2, DISK.l / 2], Math.atan2(D[8], D[10]), 300, 0.3 * smooth(0.6, 0.05, D[13])); }
     while (boxes.length < 24) { boxes.push(0, 0, 0, 0); ks.push(0, 1, 0); }
@@ -901,8 +1006,12 @@
       moving = true;
     }
     // The Mac stays off while browsing; it wakes when a disk is chosen and dims on the eject.
-    const pT = load.dir > 0 || (load.s > 0 && load.dir === 0) ? 1 : 0;
-    if (power !== pT) { power = pT ? Math.min(1, power + dt / (reduceMotion ? 0.01 : 1.2)) : Math.max(0, power - dt / (reduceMotion ? 0.01 : 0.7)); moving = true; }
+    if (hw.kb) { if (stepHardware(dt)) moving = true; }
+    else {
+      const pT = load.dir > 0 || (load.s > 0 && load.dir === 0) ? 1 : 0;
+      if (power !== pT) { power = pT ? Math.min(1, power + dt / (reduceMotion ? 0.01 : 1.2)) : Math.max(0, power - dt / (reduceMotion ? 0.01 : 0.7)); moving = true; }
+      pw = { indicator: power, dot: 0, line: power, settle: power, glow: 0, scalar: power };
+    }
     // The load: one continuous path (desk-motion.js) for the disk and the camera together.
     if (load.dir) {
       const M = Motion(), dur = reduceMotion ? 0.01 : load.dir > 0 ? (M.LOAD_SECONDS || 2.4) : (M.EJECT_SECONDS || 1.6);
@@ -948,8 +1057,13 @@
   }
   // The "03 / 12" counter sits just under the holder's front edge.
   function placeCount(w, h) {
-    const p = project(m4.point(holderM(), [0, 0, 0.06]), w, h), dpr = w / root.clientWidth;
-    countEl.style.transform = `translate(${(p[0] / dpr).toFixed(1)}px, ${(p[1] / dpr + 14).toFixed(1)}px) translateX(-50%)`;
+    // At the disks the counter docks at the bottom centre beside Load Disk (art/03-disk.png).
+    root.classList.toggle("is-disk-dock", view.to === "disks");
+    if (view.to === "disks") { countEl.style.transform = ""; }
+    else {
+      const p = project(m4.point(holderM(), [0, 0, 0.06]), w, h), dpr = w / root.clientWidth;
+      countEl.style.transform = `translate(${(p[0] / dpr).toFixed(1)}px, ${(p[1] / dpr + 14).toFixed(1)}px) translateX(-50%)`;
+    }
     countEl.classList.toggle("is-away", view.to !== "disks" || view.t < 0.9 || busy() || cam.mode !== "desk");
   }
   // On a small view the slip is too small to read: the lower-left panel carries its text instead.
@@ -980,18 +1094,20 @@
     coverTex = texture(true); atlasTex = texture(true); slipTex = texture(true);
     if (!window.MacChassis || !window.DeskMotion) throw new Error("mac-chassis.js or desk-motion.js didn't load");
     chassis = buildChassis();
+    initHardware();
     if (window.DeskObjects.slip) slipMesh = meshVAO(window.DeskObjects.slip({ w: SLIP.w, l: SLIP.l }));
     if (window.DeskSlip) window.DeskSlip.onupdate = () => kick();   // a late picture: draw once more
     magMesh = meshVAO(magazineMesh(MAG.w, MAG.l, MAG.t));
     floppy = meshVAO(window.DeskObjects.floppy({ width: DISK.w, length: DISK.l, thickness: DISK.t }));
-    holder = meshVAO(window.DeskObjects.holder({}));
+    holder = meshVAO(window.DeskObjects.holder({ frontHeight: 0.05 }));
+    initLibrary();   // a low lip (MASTER §5): the front label stays clear
     atlas = new window.DeskObjects.LabelAtlas({ cells: 16, cellW: 512, cellH: 384 });
     if (window.DiskLabel && window.DiskLabel.Pool) {
       labels = new window.DiskLabel.Pool({ hi: 4, lo: 16 });
       labels.onupdate = () => { dirty = true; kick(); };
     }
     coverFallback = await loadImage("media/cover/great-basin.png");
-    model = await loadModel().catch((e) => { console.warn("The keyboard and mouse didn't load:", e); return null; });
+    if (!hw.kb) model = await loadModel().catch((e) => { console.warn("The keyboard and mouse didn't load:", e); return null; });
     // Original sources only (edition.js resolves them, after its own fetches: wait for them).
     for (let i = 0; i < 100 && !Array.isArray(window.MAG_SCREEN); i++) await new Promise((r) => setTimeout(r, 150));
     try { await document.fonts.ready; } catch (_) { /* draw anyway */ }
@@ -1104,15 +1220,347 @@
   window.addEventListener("magazine:handoff", (e) => arrive(e.detail && e.detail.rect));
   window.addEventListener("magazine:reset", resetNow);
 
+  /* ---------- The hardware ---------- */
+  const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const dirOf = (M, d) => [M[0] * d[0] + M[4] * d[1] + M[8] * d[2], M[1] * d[0] + M[5] * d[1] + M[9] * d[2], M[2] * d[0] + M[6] * d[1] + M[10] * d[2]];
+  // A ray in an object's own frame (rigid matrices only).
+  function rayLocal(ray, M) {
+    const t = [ray.o[0] - M[12], ray.o[1] - M[13], ray.o[2] - M[14]];
+    const R = (v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[4] * v[0] + M[5] * v[1] + M[6] * v[2], M[8] * v[0] + M[9] * v[1] + M[10] * v[2]];
+    return { o: R(t), d: R(ray.d) };
+  }
+  function initHardware() {
+    const H = window.DeskHardware;
+    if (!H) return;
+    const P = H.DEFAULT_PLACE;
+    const kb = H.keyboard();
+    hw.kb = kb; hw.kbVAO = meshVAO(kb); hw.kbTex = texture(true);
+    upload(hw.kbTex, H.keyboardAtlas(kb).canvas, true);
+    hw.press = new Float32Array(kb.keys.length); hw.pressT = new Float32Array(kb.keys.length);
+    hw.runs = new Int32Array(kb.keys.length * 6 + 6);
+    hw.kbLocal = m4.pose([P.keyboard.x, 0, P.keyboard.z], P.keyboard.a || 0, 0);
+    hw.mouse = H.mouse(); hw.mouseVAO = meshVAO(hw.mouse);
+    hw.mousePose = { x: P.mouse.x, z: P.mouse.z, a: P.mouse.a || 0 };
+    hw.cable = H.cable(); hw.cableVAO = meshVAO(hw.cable, true);
+    hw.lamp = H.lamp(); hw.lampVAO = meshVAO(hw.lamp);
+    hw.lampLocal = m4.pose([P.lamp.x, 0, P.lamp.z], P.lamp.a || 0, 0);
+    try { const v = localStorage.getItem("mag-desk-lamp"); if (v === "0") { hw.lampOn = 0; hw.lampT = 0; hw.switchA = (hw.lamp.SWITCH_STEP || Math.PI / 2); } } catch (_) { /* on */ }
+    updateCable();
+  }
+  const kbM = () => m4.mul(macM(), hw.kbLocal);
+  const mouseM = () => m4.mul(macM(), m4.pose([hw.mousePose.x, 0, hw.mousePose.z], hw.mousePose.a, 0));
+  const lampM = () => m4.mul(macM(), hw.lampLocal);
+  function updateCable() {
+    if (!hw.cable || !gl) return;
+    const P = window.DeskHardware.DEFAULT_PLACE, MM2 = mouseM(), C = macM(), ex = hw.mouse.cableExit;
+    hw.cable.update({ start: m4.point(MM2, ex.p), startDir: dirOf(MM2, ex.dir), end: m4.point(C, P.cableEntry.p), endDir: dirOf(C, P.cableEntry.dir), side: 1 });
+    gl.bindBuffer(gl.ARRAY_BUFFER, hw.cableVAO.bufs.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hw.cable.pos);
+    gl.bindBuffer(gl.ARRAY_BUFFER, hw.cableVAO.bufs.nor); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hw.cable.nor);
+  }
+  function setLampUniforms(u) {
+    if (!u.uLampPos) return;
+    if (!hw.lamp) { gl.uniform1f(u.uLampOn, 0); return; }
+    const L = hw.lamp.light, p = m4.point(lampM(), L.position);
+    gl.uniform3fv(u.uLampPos, p);
+    gl.uniform3f(u.uLampColor, 2.4, 1.3, 0.5);
+    gl.uniform1f(u.uLampOn, hw.lampOn);
+  }
+  function drawHardware(u, W) {
+    const H = window.DeskHardware, KM = H.materials;
+    // The keyboard: the case, then every cap (pressed caps sink along their own axis).
+    const M = kbM(), kb = hw.kb;
+    gl.bindVertexArray(hw.kbVAO.vao);
+    gl.uniformMatrix4fv(u.uM, false, W(M));
+    for (const name of ["case", "plate", "feet"]) { setSurface(u, KM.keyboard[name]); drawPart(hw.kbVAO, name); }
+    gl.bindTexture(gl.TEXTURE_2D, hw.kbTex);
+    setSurface(u, KM.keyboard.keys);
+    const n = H.keyRuns(kb, hw.press, hw.runs);
+    for (let r = 0; r < n; r++) {
+      const first = hw.runs[3 * r], count = hw.runs[3 * r + 1], k = hw.runs[3 * r + 2];
+      gl.uniformMatrix4fv(u.uM, false, W(k >= 0 ? m4.mul(M, kb.keyPressMatrix(k, hw.press[k])) : M));
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
+    }
+    // The mouse (its buttons click), the cable (world space).
+    const MS = mouseM();
+    gl.bindVertexArray(hw.mouseVAO.vao);
+    gl.uniformMatrix4fv(u.uM, false, W(MS));
+    for (const name of ["body", "seam", "base", "boot"]) { setSurface(u, KM.mouse[name]); drawPart(hw.mouseVAO, name); }
+    for (const [name, side] of [["buttonL", "left"], ["buttonR", "right"]]) {
+      gl.uniformMatrix4fv(u.uM, false, W(hw.btn[side] > 0 ? m4.mul(MS, hw.mouse.buttonMatrix(side, hw.btn[side])) : MS));
+      setSurface(u, KM.mouse[name]); drawPart(hw.mouseVAO, name);
+    }
+    gl.bindVertexArray(hw.cableVAO.vao);
+    gl.uniformMatrix4fv(u.uM, false, W(IDENT));
+    setSurface(u, KM.cable.cable); drawPart(hw.cableVAO, "cable");
+    // The lamp's opaque parts (its glass comes last, see drawLampGlass).
+    const LM = lampM(), on = hw.lampOn;
+    gl.bindVertexArray(hw.lampVAO.vao);
+    gl.uniformMatrix4fv(u.uM, false, W(LM));
+    for (const name of ["base", "flange", "pipe", "socket", "leads", "filament", "cable"]) {
+      let m = KM.lamp[name]; if (!m) continue;
+      if (name === "base") m = { mode: 12, color: [0.075, 0.038, 0.02], rough: 0.5, spec: 0.04, pad: 18 };   // a dark walnut block (the lamp's own light is close)
+      setSurface(u, m.emitOn ? Object.assign({}, m, { emit: m.emitOn.map((c) => c * on) }) : m); drawPart(hw.lampVAO, name);
+    }
+    gl.uniformMatrix4fv(u.uM, false, W(m4.mul(LM, hw.lamp.switchMatrix(hw.switchA))));
+    setSurface(u, KM.lamp.switch); drawPart(hw.lampVAO, "switch");
+  }
+  function drawLampGlass(u, W, mirror) {
+    const KM = window.DeskHardware.materials.lamp, on = hw.lampOn;
+    gl.bindVertexArray(hw.lampVAO.vao);
+    gl.uniformMatrix4fv(u.uM, false, W(lampM()));
+    gl.depthMask(false); gl.enable(gl.CULL_FACE);
+    for (const face of mirror ? [gl.BACK, gl.FRONT] : [gl.FRONT, gl.BACK]) {
+      gl.cullFace(face);
+      for (const name of ["stem", "bulbGlass"]) { const m = KM[name]; setSurface(u, m.emitOn ? Object.assign({}, m, { emit: m.emitOn.map((c) => c * on) }) : m); drawPart(hw.lampVAO, name); }
+    }
+    gl.disable(gl.CULL_FACE); gl.depthMask(true);
+  }
+  // Per-frame hardware motion: key travel, mouse buttons, chassis buttons, the lamp, the screen's
+  // power (one curve for the load, the eject and the idle wake). Returns true while anything moves.
+  function stepHardware(dt) {
+    let moving = false;
+    const toward = (cur, t, rate) => (cur < t ? Math.min(t, cur + rate) : Math.max(t, cur - rate));
+    if (hw.press) for (let i = 0; i < hw.press.length; i++) if (hw.press[i] !== hw.pressT[i]) { hw.press[i] = toward(hw.press[i], hw.pressT[i], dt / 0.05); moving = true; }
+    for (const s2 of ["left", "right"]) if (hw.btn[s2] !== hw.btnT[s2]) { hw.btn[s2] = toward(hw.btn[s2], hw.btnT[s2], dt / 0.05); moving = true; }
+    for (const s2 of ["power", "eject"]) if (hw.chassisBtn[s2] !== hw.chassisBtnT[s2]) { hw.chassisBtn[s2] = toward(hw.chassisBtn[s2], hw.chassisBtnT[s2], dt / 0.07); moving = true; }
+    if (hw.lampOn !== hw.lampT) { hw.lampOn = toward(hw.lampOn, hw.lampT, dt / (reduceMotion ? 0.01 : 0.25)); moving = true; }
+    // The screen.
+    const M = Motion();
+    let P = null;
+    if (M && M.powerLine && (load.dir !== 0 || load.s > 0)) { hw.wakeOn = false; hw.wakeU = 0; hw.sleepU = 0; P = M.powerLine(load.s, load.dir < 0 ? -1 : 1); }
+    else if (M && M.powerWake && hw.wakeOn) { if (hw.wakeU < 1) { hw.wakeU = Math.min(1, hw.wakeU + dt / (reduceMotion ? 0.01 : 1.3)); moving = true; } P = M.powerWake(hw.wakeU); }
+    else if (M && M.powerSleep && hw.wakeU > 0) {
+      hw.sleepU = Math.min(1, hw.sleepU + dt / (reduceMotion ? 0.01 : 0.8)); moving = true;
+      P = M.powerSleep(hw.sleepU);
+      if (hw.sleepU >= 1) { hw.wakeU = 0; hw.sleepU = 0; P = null; }
+    }
+    const next = P || { indicator: 0, dot: 0, line: 0, settle: 0, glow: 0, scalar: 0 };
+    if (next.scalar !== pw.scalar || next.line !== pw.line || next.indicator !== pw.indicator) moving = true;
+    pw = next; power = pw.scalar;
+    return moving;
+  }
+  // The chassis's power button: loaded, it is the eject transaction; idle, it wakes or sleeps the
+  // empty display (it never invents a disk).
+  function pressPower() {
+    hw.chassisBtnT.power = 1; setTimeout(() => { hw.chassisBtnT.power = 0; kick(); }, 140);
+    if (load.dir !== 0) return;
+    if (load.s > 0) eject();
+    else { hw.wakeOn = !hw.wakeOn; if (hw.wakeOn) { hw.wakeU = 0; hw.sleepU = 0; } else hw.sleepU = 0; }
+    kick();
+  }
+  function pressEject() {
+    hw.chassisBtnT.eject = 1; setTimeout(() => { hw.chassisBtnT.eject = 0; kick(); }, 140);
+    if (load.s > 0 && load.dir === 0) eject();
+    kick();
+  }
+  function toggleLamp() {
+    hw.lampT = hw.lampT > 0.5 ? 0 : 1;
+    hw.switchA += (hw.lamp && hw.lamp.SWITCH_STEP) || Math.PI / 2;
+    try { localStorage.setItem("mag-desk-lamp", hw.lampT ? "1" : "0"); } catch (_) { /* fine */ }
+    kick();
+  }
+  // What the hardware picks under the pointer: a key, a chassis button, the lamp's switch or bulb,
+  // the mouse. → { kind, ... } | null, with the ray distance for sorting.
+  function pickHardware(ray) {
+    if (!hw.kb || !ray) return null;
+    const H = window.DeskHardware, C = window.MacChassis, out = [];
+    const lc = rayLocal(ray, macM());
+    if (C && C.buttons) for (const name of ["power", "eject"]) { const b = C.buttons[name]; const r = b && H.rayBoxes([b.pick], lc.o, lc.d); if (r) out.push({ kind: name, t: r.t }); }
+    const lk = rayLocal(ray, kbM()), rk = H.rayBoxes(hw.kb.keys, lk.o, lk.d);
+    if (rk) out.push({ kind: "key", index: rk.index, t: rk.t });
+    const ll = rayLocal(ray, lampM()), lp = hw.lamp.pick;
+    const rs = H.rayBoxes([lp.switch], ll.o, ll.d); if (rs) out.push({ kind: "lampswitch", t: rs.t - 1e-3 });
+    const rl = H.rayBoxes([lp.lamp], ll.o, ll.d); if (rl) out.push({ kind: "lamp", t: rl.t });
+    const lm = rayLocal(ray, mouseM()), mp = hw.mouse.pick;
+    const rb = H.rayBoxes([mp.left, mp.right], lm.o, lm.d); if (rb) out.push({ kind: "mousebtn", side: rb.index ? "right" : "left", t: rb.t - 1e-3 });
+    const rm = H.rayBoxes([mp.body], lm.o, lm.d); if (rm) out.push({ kind: "mouse", t: rm.t });
+    out.sort((a, b) => a.t - b.t);
+    return out[0] || null;
+  }
+  // A physical key on the desk keyboard: it travels, and does what the real key does here.
+  function pressKeyCap(i) {
+    const k = hw.kb.keys[i]; if (!k) return;
+    hw.pressT[i] = 1; setTimeout(() => { hw.pressT[i] = 0; kick(); }, 120);
+    onKey({ key: k.key, code: k.code, shiftKey: false, metaKey: false, ctrlKey: false, repeat: false, target: canvas, synthetic: true, preventDefault() {}, stopImmediatePropagation() {} });
+    kick();
+  }
+  // The hardware the disk's load path must clear (desk-motion.js sweeps it): keycaps and case,
+  // the books and bookends, the lamp, the mouse. Rebuilt when something moves.
+  function hardwareAnchors() {
+    if (hw.A) return hw.A;
+    const out = { obstacles: [] };
+    if (hw.kb) {
+      const b = hw.kb.bounds;
+      out.keyboard = { M: kbM(), bounds: b, boxes: [{ lo: b[0], hi: [b[1][0], hw.kb.dims.hBack || b[1][1], b[1][2]], name: "keyboard case" }].concat(hw.kb.keys.map((k) => ({ lo: k.pick.lo, hi: k.pick.hi, name: "key " + k.code }))) };
+      const P = window.DeskHardware.DEFAULT_PLACE.keyboard;
+      out.keyboardBounds = [[P.x + b[0][0], 0, P.z + b[0][2]], [P.x + b[1][0], b[1][1], P.z + b[1][2]]];
+      out.obstacles.push({ M: lampM(), lo: hw.lamp.pick.lamp.lo, hi: hw.lamp.pick.lamp.hi, name: "lamp" });
+      out.obstacles.push({ M: mouseM(), lo: hw.mouse.pick.body.lo, hi: hw.mouse.pick.body.hi, name: "mouse" });
+    }
+    if (lib) for (const q of lib.proxies()) out.obstacles.push({ M: q.m, lo: [-q.h[0], -q.h[1], -q.h[2]], hi: q.h, name: q.kind + " " + q.id });
+    hw.A = out;
+    return out;
+  }
+
+  /* ---------- The library ---------- */
+  function initLibrary() {
+    const DL = window.DeskLibrary;
+    if (!DL) return;
+    lib = DL.createLibrary({ origin: { x: LIB.x, z: LIB.z, a: LIB.a } });
+    try { const s = JSON.parse(localStorage.getItem(LIB_KEY) || "null"); if (s) lib.deserialize(s); } catch (_) { /* a damaged save: the default arrangement */ }
+    lib.setOrigin({ x: LIB.x, z: LIB.z, a: LIB.a });
+    lib.setLayout(sel.library); lib.setBookends(sel.bookends, sel.bookendsSwap);
+    libEnv();
+    const save = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(lib.serialize())); } catch (_) { /* private mode */ } };
+    lib.on("change", () => { hw.A = null; if (!lib.held) save(); dirty = true; kick(); syncLibUI(); });
+    for (const id of DL.IDS) {
+      const vao = meshVAO(DL.bookMesh(id)), tex = texture(true);
+      upload(tex, DL.coverCanvas(id), true);
+      bookGL[id] = { vao, tex, mats: DL.materials.book(id) };
+    }
+    DL.on("art", (id) => { for (const k of id && bookGL[id] ? [id] : DL.IDS) upload(bookGL[k].tex, DL.coverCanvas(k), true); dirty = true; kick(); });
+    shelfVAO = meshVAO(DL.shelfMesh());
+    // The sculptures take about a second each to build: one at a time, after the desk is up.
+    const kinds = ["thinker", "sisyphus"];
+    const next = () => {
+      const k = kinds.shift(); if (!k) return;
+      try { sculptGL[k] = meshVAO(DL.sculptureMesh(k)); } catch (err) { console.warn("The " + k + " bookend didn't build:", err); }
+      dirty = true; kick();
+      setTimeout(next, 400);
+    };
+    setTimeout(next, 1200);
+  }
+  // Where the books may go: the desk top, minus the other objects' footprints.
+  function libEnv() {
+    if (!lib) return;
+    const ob = [];
+    const put = (name, k, h) => {
+      const [lo, hi] = ARR[k].box(), o = LAYOUT_OBJ[k], c = m4.point(m4.pose([o.x, 0, o.z], o.a, 0), [(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2]);
+      ob.push({ name, x: c[0], z: c[2], a: o.a, w: hi[0] - lo[0], d: hi[2] - lo[2], h });
+    };
+    put("magazine", "magazine", 0.02); put("holder", "holder", 0.4); put("mac", "mac", 1.2);
+    lib.setEnvironment({ desk: { x0: -4.4, x1: 2.6, z0: -1.45, z1: 1.55 }, obstacles: ob });
+  }
+  // The library's footprint (local half sizes) for the shadow, the arrange box and the overview.
+  function libraryBox(local) {
+    const b = sel.library === "b" ? { hw: 1.0, hd: 0.36 } : { hw: 0.9, hd: 0.36 };
+    return local ? b : Object.assign({ x: LIB.x, z: LIB.z }, b);
+  }
+  const bookTitle = (id) => { const b = window.DeskLibrary && window.DeskLibrary.BOOK[id]; return b ? `${b.title} — ${b.author}` : ""; };
+  function libraryPose(place) {
+    const DL = window.DeskLibrary;
+    const C = DL && lib ? DL.cameras(lib, place === "book" ? inspectId : null) : null;
+    let P = C && (sel.library === "b" ? C.libraryB : C.libraryA);
+    // A book in close inspection: square on to its own spine (in a pile the covers hide each
+    // other; the spine always shows), a touch above, at a small three-quarter turn.
+    const BM = place === "book" && inspectId && lib && lib.matrices()[inspectId];
+    if (BM) {
+      const u = DL.BOOK[inspectId].units, c = m4.point(BM, [0, u.t / 2, u.w / 2]);
+      let n = [BM[8], BM[9], BM[10]]; const nl = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map((v) => v / nl);   // the spine's outward normal (local +z)
+      if (Math.abs(n[1]) > 0.7) n = [BM[0], 0, BM[2]];                       // an upright book on the shelf: its spine faces local +x? keep a horizontal view
+      const h = Math.hypot(n[0], n[2]) || 1, f = [n[0] / h, 0, n[2] / h], side = [f[2], 0, -f[0]];
+      const d = 0.62 + u.h * 0.55;
+      P = { eye: [c[0] + f[0] * d + side[0] * d * 0.18, c[1] + d * 0.3, c[2] + f[2] * d + side[2] * d * 0.18], target: c, fov: 0.5 };
+    }
+    if (!P) P = { eye: [LIB.x + 0.3, 1.1, LIB.z + 2], target: [LIB.x, 0.2, LIB.z], fov: 0.6 };
+    return { eye: P.eye, target: P.target, up: [0, 1, 0], fov: P.fov || FOV, shift: [0, -0.04] };
+  }
+  // Close inspection of one book: the camera comes to it; ↵ opens it where text is available.
+  function inspect(id) {
+    if (!lib || !window.DeskLibrary.BOOK[id]) return;
+    inspectId = id;
+    libKbd = Math.max(0, window.DeskLibrary.IDS.indexOf(id));
+    if (view.to === "book") { view.from = cameraPose(canvas.width / Math.max(1, canvas.height)); view.t = 0; syncButtons(); kick(); }
+    else goFocus("book");
+    syncLibUI();
+  }
+  function readBook(id) {
+    const R = window.BookReader;
+    if (!R || !id) return;
+    R.open(id, { view: R.hasText(id) ? "read" : "inspect", onClose: () => { dirty = true; kick(); syncLibUI(); setTimeout(() => $(".desk-lib__read").focus(), 0); } });
+  }
+  function libStartDrag(e) {
+    const d = libDrag;
+    const r = lib.pick(d.id, { carry: d.shift ? "above" : "single" });
+    if (!r || !r.ok) { libDrag = null; return; }
+    d.on = true;
+    try { canvas.setPointerCapture(d.pid); } catch (_) { /* fine */ }
+    canvas.style.cursor = "grabbing";
+    libMoveTo(e.clientX, e.clientY);
+  }
+  function libMoveTo(cx, cy) {
+    const ray = rayAt(cx, cy), g = ray && groundAt(ray);
+    if (!g) return;
+    libPreview = lib.moveTo({ x: g[0], z: g[2] });
+    dirty = true; kick();
+  }
+  function libDrop() {
+    if (!lib.held) return;
+    const r = lib.drop(); libPreview = null;
+    canvas.style.cursor = "";
+    status(r && r.rejected ? "That spot won't hold the book: it went back." : "");
+    dirty = true; kick();
+  }
+  function status(msg) { cap.status.textContent = msg; cap.status.hidden = !msg; }
+  // The library's keys. Returns true when it used the key.
+  function libraryKey(e) {
+    const DL = window.DeskLibrary, ids = DL ? DL.IDS : [];
+    if (lib && lib.held) {
+      const step = e.shiftKey ? 0.12 : 0.04, k = e.key;
+      if (k === "Escape") { lib.cancel(); libPreview = null; }
+      else if (k === "Enter" || k === " ") libDrop();
+      else if (k === "ArrowLeft") libPreview = lib.nudgeHeld(-step, 0);
+      else if (k === "ArrowRight") libPreview = lib.nudgeHeld(step, 0);
+      else if (k === "ArrowUp") libPreview = lib.nudgeHeld(0, -step);
+      else if (k === "ArrowDown") libPreview = lib.nudgeHeld(0, step);
+      else if (k === "q" || k === "Q") libPreview = lib.rotateHeld(-Math.PI / 24);
+      else if (k === "e" || k === "E") libPreview = lib.rotateHeld(Math.PI / 24);
+      else return false;
+      dirty = true; kick(); return true;
+    }
+    if (e.key === "Escape") { if (view.to === "book") { inspectId = null; goFocus("library"); } else goFocus("overview"); syncLibUI(); return true; }
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      libKbd = (libKbd + (e.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length;
+      inspect(ids[libKbd]); return true;
+    }
+    if (e.key === "Enter") { if (view.to === "book" && inspectId) readBook(inspectId); else inspect(ids[libKbd]); return true; }
+    if ((e.key === "m" || e.key === "M") && inspectId) { const r = lib.pick(inspectId, { carry: e.shiftKey ? "above" : "single" }); if (r && r.ok) { goFocus("library"); status("Arrows move the book, Q and E turn it, ↵ puts it down, Esc puts it back."); } return true; }
+    if ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey)) { lib.undo(); return true; }
+    return false;
+  }
+  function syncLibUI() {
+    const el = $(".desk-lib"); if (!el) return;
+    const on = !!lib && (view.to === "library" || view.to === "book") && cam.mode === "desk";
+    el.hidden = !on;
+    root.classList.toggle("is-library", on);
+    if (!on) return;
+    const R = window.BookReader, b = inspectId && window.DeskLibrary.BOOK[inspectId];
+    $(".desk-lib__title").textContent = b ? `${b.title} — ${b.author}${b.translator ? `, tr. ${b.translator}` : ""}` : "Click a book to look closer · drag to move it · Shift-drag carries the books above";
+    const rb = $(".desk-lib__read");
+    rb.hidden = !(view.to === "book" && b && R);
+    if (b && R) rb.firstChild.textContent = R.hasText(inspectId) ? "Read " : "Edition ";
+  }
+  $(".desk-lib__read").addEventListener("click", () => readBook(inspectId));
+  $(".desk-lib__undo").addEventListener("click", () => { if (lib) lib.undo(); });
+  $(".desk-lib__reset").addEventListener("click", () => { if (lib) lib.reset(); });
+  $(".desk-lib__back").addEventListener("click", () => { if (view.to === "book") { inspectId = null; goFocus("library"); } else goFocus("overview"); syncLibUI(); });
+
   /* ---------- Keys ---------- */
   window.addEventListener("keydown", (e) => {
+    if (hw.kb && !e.repeat) { const i = hw.kb.keyIndex(e); if (i >= 0) { hw.pressT[i] = 1; kick(); } }
+    onKey(e);
+  }, true);
+  window.addEventListener("keyup", (e) => { if (hw.kb) { const i = hw.kb.keyIndex(e); if (i >= 0) { hw.pressT[i] = 0; kick(); } } }, true);
+  function onKey(e) {
     if (!open) return;
+    if ((window.BookReader && window.BookReader.isOpen && window.BookReader.isOpen()) || (window.MagWelcome && window.MagWelcome.isOpen)) return;
     const t = e.target;
     if (t && t.closest && t.closest("input, textarea, select, [contenteditable='true']")) return;
     if (cam.mode !== "desk") { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (arranging()) { if (arrangeKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
     let used = true;
     const atScreen = view.to === "screen", loaded = load.s >= 1 && load.dir === 0;
+    if ((view.to === "library" || view.to === "book") && load.dir === 0 && libraryKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.key === "Escape") { if (expanded) setExpanded(false); else if (load.dir === 0) goFocus("overview"); }   // Esc: back to the whole desk
     else if (load.dir !== 0) used = true;                                   // mid-load: hold still
     else if (atScreen && loaded) { if (e.key === "ArrowUp") eject(); else used = !!(controller && controller.handleKey && controller.handleKey(e)); }
@@ -1124,7 +1572,7 @@
     else if (view.to === "disks" && /^[1-4]$/.test(e.key)) setGroup(Object.keys(GROUPS)[+e.key - 1]);
     else used = false;
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
+  }
 
   /* ---------- Pointer: pick a disk, the magazine, the screen; swipe to sift ---------- */
   function inQuad(px, py, pts) {
@@ -1153,6 +1601,11 @@
     if (inQuad(x, y, mq)) hits.push({ kind: "magazine", z: Math.min(...mq.map((p) => p[2])) });
     const P = paperFront(), lq = screenQuad(P.M, [[-P.w / 2, P.y, -P.l / 2], [P.w / 2, P.y, -P.l / 2], [P.w / 2, P.y, P.l / 2], [-P.w / 2, P.y, P.l / 2]]);
     if (PAPER_LIVE && inQuad(x, y, lq)) hits.push({ kind: "slip", z: Math.min(...lq.map((p) => p[2])) });
+    if (hw.kb) { const hh = pickHardware(rayAt(cx, cy)); if (hh) hits.push(Object.assign({ z: hh.t, hw: true }, hh)); }
+    if (lib && !lib.held) {
+      const ray = rayAt(cx, cy), h = ray && lib.rayPick(ray.o, ray.d);
+      if (h) hits.push({ kind: h.kind === "book" ? "book" : "library", id: h.id, z: h.t });
+    }
     const sq = screenQuad(macM(), [[SCREEN.x0, SCREEN.y1, SCREEN.z], [SCREEN.x1, SCREEN.y1, SCREEN.z], [SCREEN.x1, SCREEN.y0, SCREEN.z], [SCREEN.x0, SCREEN.y0, SCREEN.z]]);
     if (inQuad(x, y, sq)) hits.push({ kind: "screen", z: Math.min(...sq.map((p) => p[2])) });
     hits.sort((a, b) => a.z - b.z);
@@ -1162,9 +1615,42 @@
     if (ray) { const h = pickArr(ray); if (h && h.key !== "magazine") return { kind: h.key === "mac" ? "mac" : "holder" }; }
     return hits[0] || null;
   }
-  let press = null;
-  canvas.addEventListener("pointerdown", (e) => { if (cam.mode === "desk" && !arranging()) press = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  let press = null, mouseDrag = null;
+  // Slide the mouse across the desk (chassis-local), kept clear of the keyboard, the chassis and
+  // the lamp; its cable follows.
+  function dragMouseTo(cx, cy) {
+    const ray = rayAt(cx, cy), g = ray && groundAt(ray);
+    if (!g) return;
+    const c = Math.cos(MAC.a), sn = Math.sin(MAC.a), X = g[0] - MAC.x, Z = g[2] - MAC.z;
+    const want = { x: c * X - sn * Z, z: sn * X + c * Z };
+    const P = window.DeskHardware.DEFAULT_PLACE, b = hw.kb.bounds, CB = CHASSIS_BOUNDS;
+    const obs = [
+      { x: P.keyboard.x + (b[0][0] + b[1][0]) / 2, z: P.keyboard.z + (b[0][2] + b[1][2]) / 2, hx: (b[1][0] - b[0][0]) / 2, hz: (b[1][2] - b[0][2]) / 2, a: 0 },
+      { x: (CB[0][0] + CB[1][0]) / 2, z: (CB[0][2] + CB[1][2]) / 2, hx: (CB[1][0] - CB[0][0]) / 2, hz: (CB[1][2] - CB[0][2]) / 2, a: 0 },
+      { x: P.lamp.x, z: P.lamp.z, hx: hw.lamp.footprint.hx, hz: hw.lamp.footprint.hz, a: P.lamp.a || 0 },
+    ];
+    const r = window.DeskHardware.constrainMouse(hw.mousePose, want, obs, { x0: 0.2, x1: 1.6, z0: -0.2, z1: 1.2 }, hw.mouse.footprint);
+    hw.mousePose = { x: r.x, z: r.z, a: r.a };
+    hw.A = null; updateCable(); dirty = true; kick();
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    if (cam.mode !== "desk" || arranging()) return;
+    press = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (hw.kb && view.t >= 1) {
+      const hh = pickHardware(rayAt(e.clientX, e.clientY));
+      if (hh && (hh.kind === "mouse" || hh.kind === "mousebtn")) { mouseDrag = { pid: e.pointerId, x: e.clientX, y: e.clientY, on: false }; }
+    }
+    if (lib && (view.to === "library" || view.to === "book") && view.t >= 1 && load.dir === 0) {
+      const h = pick(e.clientX, e.clientY);
+      if (h && h.kind === "book") libDrag = { id: h.id, x: e.clientX, y: e.clientY, pid: e.pointerId, shift: e.shiftKey, on: false };
+    }
+  });
   canvas.addEventListener("pointerup", (e) => {
+    if (mouseDrag && mouseDrag.pid === e.pointerId) { const d = mouseDrag; mouseDrag = null; if (d.on) { press = null; canvas.style.cursor = ""; return; } }
+    if (libDrag && libDrag.pid === e.pointerId) {
+      const d = libDrag; libDrag = null;
+      if (d.on) { press = null; libDrop(); return; }
+    }
     if (!press || press.id !== e.pointerId) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     press = null;
@@ -1173,6 +1659,14 @@
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
     if (load.dir !== 0) return;
+    if (hit.kind === "power") { pressPower(); return; }
+    if (hit.kind === "eject") { pressEject(); return; }
+    if (hit.kind === "key") { if (view.to === "overview") goFocus("screen"); else pressKeyCap(hit.index); return; }
+    if (hit.kind === "lampswitch" || hit.kind === "lamp") { toggleLamp(); return; }
+    if (hit.kind === "mousebtn") { hw.btnT[hit.side] = 1; setTimeout(() => { hw.btnT[hit.side] = 0; kick(); }, 110); kick(); return; }
+    if (hit.kind === "mouse") { goFocus("screen"); return; }
+    if (hit.kind === "book") { if (view.to === "library" || view.to === "book") inspect(hit.id); else goFocus("library"); return; }
+    if (hit.kind === "library") { goFocus("library"); return; }
     if (hit.kind === "magazine") leave();                      // the paper: read it
     else if (hit.kind === "mac" || hit.kind === "screen") goFocus("screen");
     else if (hit.kind === "holder") goFocus("disks");
@@ -1185,16 +1679,26 @@
     }
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (mouseDrag && mouseDrag.pid === e.pointerId) {
+      if (!mouseDrag.on && Math.hypot(e.clientX - mouseDrag.x, e.clientY - mouseDrag.y) > 6) { mouseDrag.on = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } canvas.style.cursor = "grabbing"; }
+      if (mouseDrag.on) { dragMouseTo(e.clientX, e.clientY); return; }
+    }
+    if (libDrag && libDrag.pid === e.pointerId) {
+      if (!libDrag.on && Math.hypot(e.clientX - libDrag.x, e.clientY - libDrag.y) > 7) libStartDrag(e);
+      if (libDrag && libDrag.on) { libMoveTo(e.clientX, e.clientY); return; }
+    }
     if (press || cam.mode !== "desk" || arranging()) return;
     const hit = pick(e.clientX, e.clientY);
     canvas.style.cursor = hit ? "pointer" : "";
-    canvas.title = !hit ? "" : ({ magazine: "Read the paper", slip: view.to === "disks" ? "Load this disk" : "The disks", disk: view.to === "disks" ? "" : "The disks", holder: "The disks", mac: "The Mac", screen: "The Mac" })[hit.kind] || "";
+    canvas.title = !hit ? "" : hit.kind === "book" ? bookTitle(hit.id) : hit.kind === "key" ? "Key " + (hw.kb.keys[hit.index].label || hw.kb.keys[hit.index].key) : ({ power: "Power", eject: "Eject", lampswitch: "The lamp's switch", lamp: "The lamp", mouse: "The mouse (drag it)", mousebtn: "The mouse button", library: "The books", magazine: "Read the paper", slip: view.to === "disks" ? "Load this disk" : "The disks", disk: view.to === "disks" ? "" : "The disks", holder: "The disks", mac: "The Mac", screen: "The Mac" })[hit.kind] || "";
   });
   let wheelAt = 0;
   canvas.addEventListener("wheel", (e) => {
     if (cam.mode !== "desk" || expanded) return;
     e.preventDefault();
     if (arranging()) { arrangeWheel(e); return; }
+    if (lib && lib.held) { libPreview = lib.rotateHeld(((e.deltaY || e.deltaX) > 0 ? 1 : -1) * Math.PI / 24) || libPreview; dirty = true; kick(); return; }
+    if (view.to === "library" || view.to === "book") return;          // the wheel sifts disks only
     const now = performance.now();
     if (now - wheelAt < 260 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 6) return;
     wheelAt = now; step((e.deltaY || e.deltaX) > 0 ? 1 : -1);
@@ -1202,7 +1706,7 @@
   root.querySelector(".desk-filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setGroup(b.dataset.g); });
   root.querySelector(".desk-nav").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-go]"); if (!b) return;
-    if (b.dataset.go === "paper") leave(); else goFocus(b.dataset.go);
+    if (b.dataset.go === "paper") leave(); else { if (b.dataset.go === "library") inspectId = null; goFocus(b.dataset.go); }
     b.blur();
   });
   $(".desk-count__prev").addEventListener("click", () => step(-1));
@@ -1229,6 +1733,7 @@
     magazine: { label: "Magazine", box: () => [[-MAG.w / 2, 0, -MAG.l / 2], [MAG.w / 2, MAG.t + 0.012, MAG.l / 2]] },
     holder: { label: "Disk holder", box: () => { const d = (holder && holder.dims) || {}, hw = (d.outerWidth || 0.36) / 2; return [[-hw, 0, -(d.outerDepth || 0.28)], [hw, 0.38, 0.03]]; } },
     mac: { label: "Mac, keyboard and mouse", box: () => [[CHASSIS_BOUNDS[0][0], 0, CHASSIS_BOUNDS[0][2]], [0.86, CHASSIS_BOUNDS[1][1], 0.86]] },
+    library: { label: "Books and bookends", box: () => { const B = libraryBox(true); return [[-B.hw, 0, -B.hd], [B.hw, 0.42, B.hd]]; } },
   };
   function rayAt(cx, cy) {
     if (!lastPose) return null;
@@ -1296,6 +1801,9 @@
   }
   const layoutJSON = () => JSON.stringify(Object.fromEntries(Object.entries(LAYOUT_OBJ).map(([k, o]) => [k, { x: +o.x.toFixed(3), z: +o.z.toFixed(3), a: +o.a.toFixed(3) }])));
   function layoutChanged(save) {
+    hw.A = null;
+    if (lib) { lib.setOrigin({ x: LIB.x, z: LIB.z, a: LIB.a }); libEnv(); }
+    if (hw.cable) updateCable();
     if (save) try { localStorage.setItem(LAYOUT_KEY, layoutJSON()); } catch (_) { /* private mode */ }
     syncArrange(); dirty = true; kick();
   }

@@ -12,11 +12,17 @@
  * vintage industrial language). The glass sits INSET in a deep, softly S-curved ivory bezel funnel,
  * framed by a black mask; the usable glass is an exact 16:9 rectangle (0.96 × 0.54) with a gentle
  * bulge. Ventilation slots run along the top front edge and on both sides; a raised drive trim
- * carries the floppy mouth with a dark interior deep enough to swallow a whole disk; a raised
- * rainbow badge, an amber lamp dome, and four low feet.
+ * carries the floppy mouth with a dark interior deep enough to swallow a whole disk; a round
+ * POWER button (lower left) and a pill-shaped EJECT button (right of the drive), each a separate
+ * part standing in its own dark collar so desk.js can press it (pressMatrix) and pick it (pick
+ * boxes); an amber power-indicator dome (part `lamp`, anchor `indicator` = `lamp`); four low feet.
+ * No badge, no rainbow, no branding of any kind.
  *
  * Parts (contiguous index ranges, in this order):
- *   shell, bezel, mask, glass, vents, drive, slotInterior, badge, badge0…badge5, lamp, feet
+ *   shell, bezel, mask, glass, vents, drive, slotInterior, powerRing, power, ejectRing, eject, lamp, feet
+ * Buttons: MacChassis.buttons.{power,eject} = { part, ring, center:[x,y,z], axis:[0,0,-1], travel,
+ *   pick:{lo,hi} } (chassis-local); MacChassis.pressMatrix(name, amount 0..1, out?) → Float32Array(16)
+ *   translation along the button axis (draw that part with macM · pressMatrix).
  * `parts` is an array of { name, first, count } (what desk.js meshVAO() iterates) that ALSO carries
  * each part by name (parts.shell.first …), so both the contract's object form and meshVAO work.
  * first/count are index offsets/counts: gl.drawElements(TRIANGLES, count, UNSIGNED_INT, first * 4).
@@ -30,12 +36,27 @@
   // ---- Contract anchors (chassis-local) ---------------------------------
   const SCREEN = { x0: -0.75, x1: 0.21, y0: 0.30, y1: 0.84, z: 0.300 };
   const SLOT = { x: 0.02, y: 0.16, z: 0.318, w: 0.345, h: 0.022 };
-  const LAMP = { x: 0.235, y: 0.16, z: 0.318 };
-  const BADGE = { x: -0.66, y: 0.17, z: 0.318 };
+  const LAMP = { x: 0.235, y: 0.16, z: 0.318 };      // the power indicator (alias: indicator)
   const ZF = 0.318;                                   // the front face plane
+  // Hardware controls on the front face (chassis-local centres on the face plane).
+  const POWER = { x: -0.70, y: 0.155, z: ZF, r: 0.021, hl: 0, h: 0.0075, travel: 0.0042 };
+  const EJECT = { x: 0.272, y: 0.16, z: ZF, r: 0.0085, hl: 0.011, h: 0.0062, travel: 0.0032 };
+  const RING = { gap: 0.0016, w: 0.0045, h: 0.0028 };   // the dark collar round each button
+  const button = (B, part, ring) => {
+    const R = B.r + RING.gap + RING.w + 0.006;
+    return { part, ring, center: [B.x, B.y, B.z + B.h], axis: [0, 0, -1], travel: B.travel,
+      pick: { lo: [B.x - B.hl - R, B.y - R, B.z - 0.004], hi: [B.x + B.hl + R, B.y + R, B.z + B.h + 0.012] } };
+  };
+  const BUTTONS = { power: button(POWER, 'power', 'powerRing'), eject: button(EJECT, 'eject', 'ejectRing') };
+  function pressMatrix(name, amount, out) {
+    const B = BUTTONS[name], o = out || new Float32Array(16), d = (B ? B.travel : 0) * Math.max(0, Math.min(1, amount || 0));
+    o.fill(0); o[0] = o[5] = o[10] = o[15] = 1;
+    if (B) { o[12] = B.axis[0] * d; o[13] = B.axis[1] * d; o[14] = B.axis[2] * d; }
+    return o;
+  }
 
-  const PART_NAMES = ['shell', 'bezel', 'mask', 'glass', 'vents', 'drive', 'slotInterior', 'badge',
-    'badge0', 'badge1', 'badge2', 'badge3', 'badge4', 'badge5', 'lamp', 'feet'];
+  const PART_NAMES = ['shell', 'bezel', 'mask', 'glass', 'vents', 'drive', 'slotInterior',
+    'powerRing', 'power', 'ejectRing', 'eject', 'lamp', 'feet'];
 
   /* ---------------------------------------------------------------------
    * Mesh builder. Winding is derived from the vertex normals: every triangle is turned so its
@@ -213,6 +234,30 @@
   }
 
   const inset = (R, d) => [R[0] + d, R[1] - d, R[2] + d, R[3] - d];
+
+  /** A stadium outline (half straight length hl along x; hl 0 = circle) swept through a profile of
+   *  { d (radius), z, h, v } (h outward, v along +z normal parts); closeTop fans the last ring flat. */
+  function stadiumSweep(part, cx, cy, hl, profile, closeTop) {
+    const N = 14, ol = [];
+    for (const [sx, a0] of [[1, -Math.PI / 2], [-1, Math.PI / 2]]) {
+      for (let i = 0; i <= N; i++) {
+        const a = a0 + (Math.PI * i) / N;
+        if (hl === 0 && i === N) continue;          // a circle: no duplicate seam point
+        ol.push({ c: [cx + sx * hl, cy], n: [Math.cos(a), Math.sin(a)] });
+      }
+    }
+    const rings = profile.map((p) => ol.map((o) => b.vert([o.c[0] + p.d * o.n[0], o.c[1] + p.d * o.n[1], p.z], [p.h * o.n[0], p.h * o.n[1], p.v], [p.d * o.n[0], p.d * o.n[1]])));
+    for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < ol.length; i++) {
+      const i2 = (i + 1) % ol.length;
+      b.quad(part, rings[j][i], rings[j][i2], rings[j + 1][i2], rings[j + 1][i]);
+    }
+    if (closeTop) {
+      const last = profile[profile.length - 1];
+      const top = ol.map((o) => b.vert([o.c[0] + last.d * o.n[0], o.c[1] + last.d * o.n[1], last.z], [0, 0, 1], [0.5 + 0.5 * o.n[0], 0.5 + 0.5 * o.n[1]]));
+      const c = b.vert([cx, cy, last.z + (last.v > 0.99 ? 0.0004 : 0)], [0, 0, 1], [0.5, 0.5]);
+      for (let i = 0; i < ol.length; i++) b.tri(part, c, top[i], top[(i + 1) % ol.length]);
+    }
+  }
 
   let b = null;   // the builder in use during build()
 
@@ -443,15 +488,25 @@
     frustum(SO, ZF, SO, zBack, 'slotInterior', true);
     b.poly('slotInterior', [[SO[0], SO[2], zBack], [SO[1], SO[2], zBack], [SO[1], SO[3], zBack], [SO[0], SO[3], zBack]], [0, 0, 1]);
 
-    // ---- Badge: a raised plate with six stripes (green on top) ---------------------------
-    const bw = 0.044, bh = 0.05, bt = 0.0016;
-    const BR = [BADGE.x - bw / 2, BADGE.x + bw / 2, BADGE.y - bh / 2, BADGE.y + bh / 2];
-    const BF = inset(BR, 0.0012);
-    frustum(BR, ZF, BF, ZF + bt, 'badge', false);
-    for (let i = 0; i < 6; i++) {
-      const y1 = BF[3] - (BF[3] - BF[2]) * (i / 6), y0 = BF[3] - (BF[3] - BF[2]) * ((i + 1) / 6);
-      b.poly('badge' + i, [[BF[0], y0, ZF + bt], [BF[1], y0, ZF + bt], [BF[1], y1, ZF + bt], [BF[0], y1, ZF + bt]], [0, 0, 1],
-        (p) => [(p[0] - BF[0]) / (BF[1] - BF[0]), (p[1] - BF[2]) / (BF[3] - BF[2])]);
+    // ---- Buttons: dark collars on the face, ivory caps inside (separate parts, pressable) ----
+    for (const [B, cap, ring] of [[POWER, 'power', 'powerRing'], [EJECT, 'eject', 'ejectRing']]) {
+      const r0 = B.r + RING.gap, r1 = r0 + RING.w, e = 0.0012;
+      // collar: outer wall, rounded top, inner wall down to the face
+      stadiumSweep(ring, B.x, B.y, B.hl, [
+        { d: r1, z: ZF, h: 1, v: 0 }, { d: r1, z: ZF + RING.h - e, h: 1, v: 0 },
+        { d: r1 - e, z: ZF + RING.h, h: 0.2, v: 1 }, { d: r0 + e, z: ZF + RING.h, h: -0.2, v: 1 },
+        { d: r0, z: ZF + RING.h - e, h: -1, v: 0 }, { d: r0, z: ZF - 0.002, h: -1, v: 0 },
+      ], false);
+      // well floor behind the cap (dark), so a pressed cap never shows a gap
+      stadiumSweep(ring, B.x, B.y, B.hl, [{ d: r0, z: ZF - 0.002, h: 0, v: 1 }], true);
+      // cap: straight side, a soft rounded crown, very slightly domed top
+      const bev = Math.min(0.0028, B.r * 0.3), prof = [];
+      prof.push({ d: B.r, z: ZF - 0.0035, h: 1, v: 0 });
+      for (let i = 0; i <= 4; i++) {
+        const a = (Math.PI / 2) * (i / 4);
+        prof.push({ d: B.r - bev + bev * Math.cos(a), z: ZF + B.h - bev + bev * Math.sin(a), h: Math.cos(a), v: Math.sin(a) });
+      }
+      stadiumSweep(cap, B.x, B.y, B.hl, prof, true);
     }
 
     // ---- Lamp: a small amber dome (spherical cap) -------------------------------------
@@ -493,8 +548,12 @@
       screen: Object.assign({}, SCREEN),
       slot: Object.assign({}, SLOT, { depth: o.slotDepth }),
       lamp: Object.assign({}, LAMP),
-      badge: Object.assign({}, BADGE),
+      indicator: Object.assign({}, LAMP),
+      power: { x: POWER.x, y: POWER.y, z: POWER.z + POWER.h, r: POWER.r },
+      eject: { x: EJECT.x, y: EJECT.y, z: EJECT.z + EJECT.h, r: EJECT.r, hl: EJECT.hl },
     };
+    mesh.buttons = BUTTONS;
+    mesh.pick = { power: BUTTONS.power.pick, eject: BUTTONS.eject.pick, body: { lo: lo.slice(), hi: hi.slice() } };
     mesh.materials = MATERIALS;
     return mesh;
   }
@@ -511,16 +570,15 @@
     vents: { color: [0.035, 0.031, 0.025], rough: 0.8, spec: 0.02, metal: 0, mode: 0, note: 'slot walls and floors, in shadow' },
     drive: { color: [0.58, 0.515, 0.365], rough: 0.4, spec: 0.05, metal: 0, mode: 0, note: 'raised drive trim, ivory' },
     slotInterior: { color: [0.012, 0.012, 0.012], rough: 0.7, spec: 0.02, metal: 0, mode: 0, note: 'near-black: the mouth reads as depth' },
-    badge: { color: [0.55, 0.55, 0.55], rough: 0.3, spec: 0.3, metal: 1, mode: 0, note: 'thin bright edge of the badge plate' },
-    badge0: { color: [0.08, 0.42, 0.06], rough: 0.3, spec: 0.06, metal: 0, mode: 0, note: 'green (top stripe)' },
-    badge1: { color: [0.95, 0.68, 0.03], rough: 0.3, spec: 0.06, metal: 0, mode: 0, note: 'yellow' },
-    badge2: { color: [0.92, 0.32, 0.02], rough: 0.3, spec: 0.06, metal: 0, mode: 0, note: 'orange' },
-    badge3: { color: [0.75, 0.04, 0.04], rough: 0.3, spec: 0.06, metal: 0, mode: 0, note: 'red' },
-    badge4: { color: [0.30, 0.05, 0.31], rough: 0.3, spec: 0.06, metal: 0, mode: 0, note: 'purple' },
-    badge5: { color: [0.02, 0.28, 0.70], rough: 0.3, spec: 0.06, metal: 0, mode: 0, note: 'blue (bottom stripe)' },
-    lamp: { color: [1.0, 0.45, 0.05], rough: 0.15, spec: 0.08, metal: 0, mode: 0, note: 'amber; off: color × 0.15; on: add uGlow / emissive' },
+    powerRing: { color: [0.05, 0.047, 0.042], rough: 0.55, spec: 0.04, metal: 0, mode: 0, note: 'dark collar and well round the power button' },
+    power: { color: [0.60, 0.53, 0.375], rough: 0.38, spec: 0.06, metal: 0, mode: 0, note: 'ivory power button cap; draw with macM · pressMatrix("power", p)' },
+    ejectRing: { color: [0.05, 0.047, 0.042], rough: 0.55, spec: 0.04, metal: 0, mode: 0, note: 'dark collar round the eject button' },
+    eject: { color: [0.36, 0.35, 0.33], rough: 0.4, spec: 0.06, metal: 0, mode: 0, note: 'warm grey eject button (matches the keyboard modifiers); draw with macM · pressMatrix("eject", p)' },
+    lamp: { color: [1.0, 0.45, 0.05], rough: 0.15, spec: 0.08, metal: 0, mode: 0, emitOn: [2.6, 1.15, 0.22], note: 'amber power indicator; off: color × 0.15, emit 0; on: emit = emitOn × indicator(s) (DeskMotion.powerLine(s).indicator)' },
     feet: { color: [0.32, 0.28, 0.2], rough: 0.8, spec: 0.02, metal: 0, mode: 0, note: 'darker ivory pads, mostly hidden' },
   };
 
-  root.MacChassis = { build, anchors: { screen: SCREEN, slot: SLOT, lamp: LAMP, badge: BADGE }, materials: MATERIALS };
+  root.MacChassis = { build, pressMatrix, buttons: BUTTONS,
+    anchors: { screen: SCREEN, slot: SLOT, lamp: LAMP, indicator: LAMP, power: { x: POWER.x, y: POWER.y, z: POWER.z + POWER.h, r: POWER.r }, eject: { x: EJECT.x, y: EJECT.y, z: EJECT.z + EJECT.h, r: EJECT.r, hl: EJECT.hl } },
+    materials: MATERIALS };
 })(typeof window !== 'undefined' ? window : globalThis);
