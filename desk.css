@@ -130,3 +130,55 @@ body.desk-mode .stage, body.desk-mode .controls, body.desk-mode .hint { visibili
 .desk-arrange__btns { display: flex; gap: 8px; }
 .desk.is-arranging .desk-cap, .desk.is-arranging .desk-count, .desk.is-arranging .desk-actions,
 .desk.is-arranging .desk-hint, .desk.is-arranging .desk-filter, .desk.is-arranging .desk-screen { display: none; }
+
+/* The browse view: the paper slip on the desk carries the selection; the lower-left panel only
+   stands in for it when the slip is too small to read (and carries playback status when loaded). */
+.desk .desk-cap__fb { display: none; }
+.desk.slip-small:not(.is-loaded) .desk-cap__fb { display: block; }
+.desk:not(.slip-small):not(.is-loaded) .desk-cap { background: transparent; padding: 0; }
+
+/* The overview is home: links to each place on the desk */
+.desk-nav { display: flex; gap: 2px; margin-left: 18px; }
+.desk .desk-nav button { font: 600 11px/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 242, 235, 0.62);
+  background: transparent; border: 1px solid transparent; border-radius: 0; padding: 8px 12px; cursor: pointer; }
+.desk .desk-nav button:hover { color: #F5F2EB; }
+.desk .desk-nav button[aria-current="true"] { color: #F5F2EB; border-color: rgba(245, 242, 235, 0.55); }
+.desk .desk-nav button:focus-visible { outline: 2px solid #F5F2EB; outline-offset: 2px; }
+.desk:not([data-focus="disks"]) .desk-filter { visibility: hidden; }
+.desk:not(.is-settled-disks) .desk-count, .desk:not(.is-settled-disks):not(.is-loaded) .desk-actions { opacity: 0; pointer-events: none; }
+.desk[data-focus="screen"]:not(.is-loaded) .desk-cap { display: none; }
+.desk:not([data-focus="disks"]):not(.is-loaded) .desk-cap__fb { display: none; }
+.desk.is-loaded .desk-cap:has(.desk-cap__status[hidden]) { display: none; }
+.desk-macnote { position: absolute; left: 50%; bottom: 64px; translate: -50% 0; margin: 0; padding: 10px 16px;
+  background: rgba(8, 8, 7, 0.86); color: #F5F2EB; font: 400 15px/1.4 Newsreader, Georgia, serif; }
+.desk-macnote[hidden] { display: none; }
+.desk-macnote button { font: inherit; color: #F5F2EB; background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0; cursor: pointer; }
+.desk[data-focus="screen"]:not(.is-loaded) .desk-hint { visibility: hidden; }
+
+/* The bar stays legible over the cream Mac (a solid band, not a fade) */
+.desk .desk-top { background: rgba(10, 10, 9, 0.92); z-index: 3; }
+.desk .desk-actions button { background: rgba(10, 10, 9, 0.86); }
+
+/* Narrow screens: masthead, links and filters share the bar without overflowing */
+@media (max-width: 760px) {
+  .desk .desk-top { gap: 8px; padding: 0 10px; height: auto; min-height: 48px; flex-wrap: wrap; row-gap: 0; }
+  .desk .desk-mast { font-size: 19px; white-space: nowrap; }
+  .desk .desk-onscreen { display: none; }
+  .desk .desk-nav { margin-left: auto; }
+  .desk .desk-nav button { padding: 7px 7px; letter-spacing: 0.08em; }
+  .desk .desk-filter { order: 3; width: 100%; margin: 0 0 6px; overflow-x: auto; }
+  .desk:not([data-focus="disks"]) .desk-filter { display: none; }
+}
+
+/* Disk discovery comparison (?compare or ?arrange): always visible, above the arrange tools */
+.desk.is-comparing:not(.is-arranging) .desk-arrange { width: 290px; }
+.desk-disc { border-bottom: 1px solid rgba(245, 242, 235, 0.14); padding-bottom: 10px; margin-bottom: 10px; }
+.desk-disc__name { font: 400 12px/1.3 Inter, sans-serif; color: rgba(245, 242, 235, 0.7); }
+.desk-disc__versions { display: flex; gap: 4px; margin: 8px 0; }
+.desk-disc__versions button { font: 600 12px/1 Inter, sans-serif; letter-spacing: 0.08em; color: #F5F2EB; background: transparent;
+  border: 1px solid rgba(245, 242, 235, 0.35); border-radius: 0; padding: 7px 10px; cursor: pointer; }
+.desk-disc__versions button[aria-pressed="true"] { background: #F5F2EB; color: #121210; }
+.desk-disc__versions button[data-d="replay"] { margin-left: auto; font-weight: 500; letter-spacing: 0.02em; }
+.desk-disc__cam { display: grid; gap: 4px; }
+.desk-disc__cam label { display: grid; grid-template-columns: 64px 1fr; align-items: center; font: 400 12px/1 Inter, sans-serif; color: rgba(245, 242, 235, 0.8); }
+.desk-disc__note { font: 400 12px/1.3 Inter, sans-serif; color: rgba(245, 242, 235, 0.6); margin: 6px 0 0; min-height: 1em; }

@@ -1,0 +1,251 @@
+{
+ "source": "Mac.blend (Blender 2.90), object MAC / mesh vm_v2_004 — peripherals only (keyboard, mouse, mouse cable), split by tools/split-peripherals.mjs",
+ "vertices": 10372,
+ "triangles": 19177,
+ "layout": {
+  "position": [
+   0,
+   31116
+  ],
+  "normal": [
+   124464,
+   31116
+  ],
+  "uv": [
+   155580,
+   20744
+  ],
+  "index": [
+   197068,
+   57531
+  ]
+ },
+ "draws": [
+  {
+   "material": 0,
+   "first": 0,
+   "count": 36858
+  },
+  {
+   "material": 10,
+   "first": 36858,
+   "count": 561
+  },
+  {
+   "material": 11,
+   "first": 37419,
+   "count": 19872
+  },
+  {
+   "material": 16,
+   "first": 57291,
+   "count": 240
+  }
+ ],
+ "materials": [
+  {
+   "name": "Material #0",
+   "color": [
+    0.6239607334136963,
+    0.5520113110542297,
+    0.3915725648403168
+   ],
+   "rough": 0.7702702283859253,
+   "tex": null,
+   "glossy": true
+  },
+  {
+   "name": "Material #1",
+   "color": [
+    0.038466162979602814,
+    0,
+    0.8000000715255737
+   ],
+   "rough": 0.5,
+   "tex": "vm_v2_004_screen_diffuse.jpg",
+   "glossy": false
+  },
+  {
+   "name": "Material #3",
+   "color": [
+    0.11193240433931351,
+    0.5088813900947571,
+    0.04817185550928116
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #4",
+   "color": [
+    0.9822508692741394,
+    0.47932010889053345,
+    0.02028859406709671
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #5",
+   "color": [
+    0.9130991697311401,
+    0.22322790324687958,
+    0.013702113181352615
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #6",
+   "color": [
+    0.7454046010971069,
+    0.04231130704283714,
+    0.048171862959861755
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #2",
+   "color": [
+    0,
+    0.33716362714767456,
+    0.7156937122344971
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #7",
+   "color": [
+    0.3049874007701874,
+    0.04666506499052048,
+    0.30946898460388184
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #0",
+   "color": [
+    0.6239607334136963,
+    0.5520113110542297,
+    0.3915725648403168
+   ],
+   "rough": 0.7702702283859253,
+   "tex": null,
+   "glossy": true
+  },
+  {
+   "name": "Material #9",
+   "color": [
+    0.8000000715255737,
+    0.0859416127204895,
+    0.2999720275402069
+   ],
+   "rough": 0.5,
+   "tex": "vm_v2_004_label_diffuse.jpg",
+   "glossy": false
+  },
+  {
+   "name": "Material #12",
+   "color": [
+    0.6938719153404236,
+    0.6938718557357788,
+    0.6938720345497131
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #11",
+   "color": [
+    0,
+    0,
+    0
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #10",
+   "color": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "rough": 0.0765765905380249,
+   "tex": null,
+   "glossy": true
+  },
+  {
+   "name": "Material #15",
+   "color": [
+    0.012209195643663406,
+    0,
+    0.8000000715255737
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Material #0",
+   "color": [
+    0.6239607334136963,
+    0.5520113110542297,
+    0.3915725648403168
+   ],
+   "rough": 0.7702702283859253,
+   "tex": null,
+   "glossy": true
+  },
+  {
+   "name": "Material #14",
+   "color": [
+    0.6938719749450684,
+    0.5271150469779968,
+    0.20155632495880127
+   ],
+   "rough": 0.5,
+   "tex": null,
+   "glossy": false
+  },
+  {
+   "name": "Slot (charcoal)",
+   "color": [
+    0.035,
+    0.035,
+    0.038
+   ],
+   "rough": 0.6,
+   "tex": null,
+   "glossy": false
+  }
+ ],
+ "bounds": [
+  [
+   -0.8369627594947815,
+   0,
+   -0.8548170328140259
+  ],
+  [
+   0.8369627594947815,
+   0.17916157841682434,
+   0.8548170328140259
+  ]
+ ],
+ "parts": {
+  "keyboard": 13516,
+  "mouse": 3129,
+  "cable": 2532
+ }
+}

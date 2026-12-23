@@ -20,10 +20,13 @@
 (function () {
   "use strict";
 
-  const MODEL = "media/models/mac";
+  const MODEL = "media/models/peripherals";   // the keyboard, mouse and cable (tools/split-peripherals.mjs)
   const FOV = (30 * Math.PI) / 180;
-  let SCREEN = { x0: -0.662, x1: 0.129, y0: 0.301, y1: 0.908, z: 0.273 };   // from mac.json
-  const SLOT = { x: (-0.267 + 0.068) / 2, y: 0.314, z: 0.286 };            // the floppy drive opening
+  // Chassis anchors (chassis-local; replaced by mac-chassis.js's own at build). See docs/desk-contract.md.
+  let SCREEN = { x0: -0.75, x1: 0.21, y0: 0.30, y1: 0.84, z: 0.300 };          // the usable 16:9 glass
+  let SLOT = { x: 0.02, y: 0.16, z: 0.318, w: 0.345, h: 0.022 };               // the drive opening
+  let CHASSIS_BOUNDS = [[-0.88, 0, -0.46], [0.34, 0.99, 0.33]];
+  const SLIP = { x: 0.40, z: 0.14, a: -0.28, w: 0.27, l: 0.36 };                 // the paper slip, in the holder's frame
   /* Spatial plan (model units; the Mac body spans x −0.76…0.22, its keyboard to z 0.8, mouse to x 0.84):
      closed magazine  x −2.46…−1.84   (spine at −2.46; it opens to the LEFT, away from everything)
      open spread      x −3.08…−1.84   page-turn envelope rises over the spine only, ≤ 0.62 high
@@ -32,14 +35,28 @@
      acrylic holder   x −1.20…−0.84, z 0.08…0.36, presenting disks to z ≈ 0.5
      disk path        from the holder front, over the keyboard at y > 0.3, into the slot at x −0.10
      Nothing moves to suit a view: the camera does the framing. */
-  const MAG = { x: -2.15, z: 0.6, a: 0.06, w: 0.62, l: 0.805, t: 0.016 };  // the closed magazine (centre)
-  const HOLDER = { x: -1.02, z: 0.36, a: 0.2 };                            // bottom-front-centre, turned to the viewer
+  const MAG = { x: -2.75, z: 0.6, a: 0.06, w: 0.62, l: 0.805, t: 0.016 };  // the closed magazine (centre)
+  const HOLDER = { x: -1.6, z: 0.36, a: 0.2 };                            // bottom-front-centre, turned to the viewer
   const MAC = { x: 0, z: 0, a: 0 };                                          // the Mac with its keyboard and mouse (one model)
   const macM = () => m4.pose([MAC.x, 0, MAC.z], MAC.a, 0);
   // ?arrange: drag the objects about the desk. An arrangement saved in this browser applies on
   // every visit (with or without ?arrange) until it is reset, so it can be tried for real.
   const ARRANGE = new URLSearchParams(location.search).has("arrange");
-  const LAYOUT_KEY = "mag-desk-layout-v1";
+  const LAYOUT_KEY = "mag-desk-layout-v2";   // v2: the widescreen Mac
+  // Disk discovery: three versions to compare (A Floating Editorial Slip, B Physical Archive,
+  // C Cinematic Editorial Preview; docs/discovery-contract.md). None is final: ?discovery=a|b|c, or
+  // the last one chosen in the comparison panel (?compare, or ?arrange).
+  const COMPARE = ARRANGE || new URLSearchParams(location.search).has("compare");
+  const DISC_KEY = "mag-desk-discovery", DISC_CAMS_KEY = "mag-desk-discovery-cams-v1";
+  const DISC_NAMES = { a: "Floating Editorial Slip", b: "Physical Archive", c: "Cinematic Editorial Preview" };
+  let discovery = (() => {
+    const q = new URLSearchParams(location.search).get("discovery");
+    if (/^[abc]$/.test(q || "")) return q;
+    try { const v = localStorage.getItem(DISC_KEY); if (/^[abc]$/.test(v || "")) return v; } catch (_) { /* private mode */ }
+    return "a";
+  })();
+  const discCams = (() => { try { const o = JSON.parse(localStorage.getItem(DISC_CAMS_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (_) { return {}; } })();
+  const CAM_ZERO = { yaw: 0, pitch: 0, dist: 0, x: 0, y: 0 };
   const LAYOUT_OBJ = { magazine: MAG, holder: HOLDER, mac: MAC };
   const DEFAULT_LAYOUT = JSON.parse(JSON.stringify({ magazine: { x: MAG.x, z: MAG.z, a: MAG.a }, holder: HOLDER, mac: MAC }));
   try {
@@ -100,26 +117,27 @@
     <header class="desk-top">
       <span class="desk-mast">The McLaughlin Times</span><span class="desk-onscreen">On screen</span>
       <nav class="desk-filter" aria-label="Show">${Object.entries(GROUPS).map(([k, v]) => `<button type="button" data-g="${k}" aria-pressed="${k === "all"}">${v}</button>`).join("")}</nav>
-      <button class="desk-back" type="button" title="Back to the paper (Esc)">The paper <kbd>Esc</kbd></button>
+      <nav class="desk-nav" aria-label="Go to">
+        <button type="button" data-go="overview" title="The whole desk (Esc)">Desk</button><button type="button" data-go="paper" title="Read the paper">Paper</button><button type="button" data-go="disks" title="The disks">Disks</button><button type="button" data-go="screen" title="The Mac">Mac</button>
+      </nav>
     </header>
     <div class="desk-cap" aria-live="polite">
-      <div class="desk-cap__kicker"></div>
-      <h2 class="desk-cap__title"></h2>
-      <div class="desk-cap__meta"></div>
+      <div class="desk-cap__fb"></div>
       <div class="desk-cap__status" hidden></div>
     </div>
     <div class="desk-count"><button type="button" class="desk-count__prev" aria-label="Previous disk">‹</button><span class="desk-count__n"></span><button type="button" class="desk-count__next" aria-label="Next disk">›</button></div>
     <div class="desk-actions">
       <button type="button" class="desk-load">Load disk <kbd>↵</kbd></button>
-      <button type="button" class="desk-eject" hidden>Eject <kbd>Esc</kbd></button>
+      <button type="button" class="desk-eject" hidden>Eject <kbd>↑</kbd></button>
       <button type="button" class="desk-expand" hidden>Expand</button>
     </div>
-    <p class="desk-hint">← → sift the disks · ↵ load · Esc eject, then back to the paper · click the magazine to read it again</p>
+    <p class="desk-hint">Click the paper, the disks or the Mac · ← → sift · ↵ load · Esc back to the desk</p>
+    <p class="desk-macnote" hidden>No disk in the drive. Choose one from the <button type="button" data-go2="disks">disks</button>.</p>
     <p class="desk-empty" hidden>Nothing to show here in this edition.</p>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
   const canvas = $(".desk-gl"), screenEl = $(".desk-screen"), hostEl = $(".desk-screen__content");
-  const cap = { kicker: $(".desk-cap__kicker"), title: $(".desk-cap__title"), meta: $(".desk-cap__meta"), status: $(".desk-cap__status") };
+  const cap = { fb: $(".desk-cap__fb"), status: $(".desk-cap__status") };
   const countEl = $(".desk-count"), countN = $(".desk-count__n");
   const btnLoad = $(".desk-load"), btnEject = $(".desk-eject"), btnExpand = $(".desk-expand");
 
@@ -127,12 +145,16 @@
   let gl = null, ready = false, open = false, raf = 0, lastT = 0, clock = 0;
   let all = [], items = [], group = "all", cur = 0;
   let model = null, prog = {}, quad = null, floppy = null, holder = null, magMesh = null;
-  let screenTex = null, screenCanvas = null, screenCtx = null, coverTex = null, coverFrame = -1, coverFallback = null;
+  let coverTex = null, coverFrame = -1, coverFallback = null;
   let atlas = null, atlasTex = null, atlasVersion = -1;
   const disks = new Map();          // item id → disk (pooled: only the shown window has one)
   const cells = [];                 // atlas cell → item id (least recently used are recycled)
   const load = { s: 0, dir: 0, id: null };          // drive: 0 presented … 1 fully inserted
-  const lean = { t: 0, target: 0 };                 // camera: 0 at the desk, 1 square on to the screen
+  // Where the camera is (or is going): the overview of the whole desk, the disks, or the Mac's
+  // screen. Every move starts from wherever the camera actually is (a snapshot), so any place can
+  // be reached from any other.
+  const view = { to: "overview", from: null, t: 1 };
+  let pendingLoad = null, mounted = false, chassis = null, slipMesh = null, slipTex = null, slipVersionShown = 0;
   const cam = { mode: "reading", t: 1, rect: null, from: null };   // reading · arrive · desk · return
   let power = 0, controller = null, liveShown = false, expanded = false, readerView = null, dirty = true;
   let dpr = Math.min(2, window.devicePixelRatio || 1), slowFrames = 0;
@@ -227,7 +249,7 @@
   const FS_MODEL = `#version 300 es
     precision highp float;
     in vec3 vW, vN; in vec2 vUV; out vec4 o;
-    uniform vec3 uColor, uCam; uniform float uRough, uSpec, uMetal, uMode, uFade, uGlow, uPower, uLit, uAlpha, uPad;
+    uniform vec3 uColor, uCam, uEmit; uniform float uRough, uSpec, uMetal, uMode, uFade, uGlow, uPower, uLit, uAlpha, uPad;
     uniform vec4 uRect; uniform sampler2D uTex;
     ${LIGHT}
     float hash(float n) { return fract(sin(n) * 43758.5453); }
@@ -268,6 +290,17 @@
         vec3 paper = vec3(0.7, 0.68, 0.62) * sheet * (0.82 + 0.18 * sin(3.14159 * y));
         vec3 base = mix(paper, vec3(0.006, 0.006, 0.005), stock);
         c = lightUp(base, N, V, 0.8, 0.02, 0.0);
+      } else if (uMode > 4.5) {
+        // The widescreen's glass, switched off: near-black, a soft sheen of the room, and as the
+        // machine wakes a restrained warm glow that rises from the centre (the picture itself is
+        // the live layer laid over the glass).
+        vec2 q = (vUV - 0.5) * 2.0;
+        float F = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 H = normalize(normalize(vec3(-0.55, 0.85, 0.75)) + V);
+        float sheen = pow(max(dot(N, H), 0.0), 160.0);
+        float glow = uPower * (1.0 - 0.55 * dot(q * vec2(0.8, 1.0), q * vec2(0.8, 1.0)));
+        c = vec3(0.010, 0.011, 0.011) + vec3(0.07, 0.06, 0.045) * max(glow, 0.0) * 0.5
+          + vec3(0.06, 0.065, 0.07) * F * 3.0 + vec3(1.0) * sheen * 0.35;
       } else if (uMode > 3.5) {
         // Acrylic: barely tinted, bright where seen at a glancing angle and along polished edges.
         float F = 0.04 + 0.96 * pow(1.0 - abs(dot(N, V)), 4.0);
@@ -280,6 +313,8 @@
       }
       if (!(uMode > 1.5 && uMode < 2.5 && uLit < 1.0)) c = aces(c * 0.95);
       else c = mix(c, aces(c * 0.95), uLit);
+      c += uEmit * (1.0 - step(0.5, uFade));                 // lamps glow (not in the reflection's fade test)
+      if (uMode < 3.5 || uMode > 4.5) a *= uAlpha;           // a card fading out (acrylic has its own)
       if (uFade > 0.0) a *= uFade * clamp(1.0 + vW.y * 2.6, 0.0, 1.0);   // the reflection fades out
       o = vec4(pow(c, vec3(1.0 / 2.2)) * a, a);
     }`;
@@ -345,7 +380,6 @@
       fetch(MODEL + ".json").then((r) => r.json()),
       fetch(MODEL + ".bin").then((r) => r.arrayBuffer()),
     ]);
-    if (meta.screen) SCREEN = meta.screen;
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const attr = (name, loc, size, type, normalized, Ctor) => {
@@ -366,6 +400,16 @@
       return { first: d.first, count: d.count, color: m.color, rough: m.glossy ? 0.32 : 0.55, spec: m.glossy ? 0.06 : 0.04, screen: /screen/.test(m.tex || "") };
     });
     return { vao, draws };
+  }
+
+  function buildChassis() {
+    const c = window.MacChassis.build();
+    const parts = (Array.isArray(c.parts) ? c.parts : Object.entries(c.parts).map(([name, p]) => ({ name, ...p }))).map((p) => ({ name: p.name, first: p.first, count: p.count }));
+    const mesh = meshVAO({ pos: c.pos, nor: c.nor, uv: c.uv, idx: c.idx, parts });
+    if (c.anchors) { SCREEN = c.anchors.screen || SCREEN; SLOT = c.anchors.slot || SLOT; }
+    if (c.bounds) CHASSIS_BOUNDS = c.bounds;
+    mesh.materials = c.materials || {};
+    return mesh;
   }
 
   /* ---------- The magazine: a bound object, not a sheet ----------
@@ -420,83 +464,106 @@
     return { c: m4.point(M, [0, MAG.t + 0.002, 0]), up: norm(m4.dir(M, [0, 0, -1])) };
   }
 
-  /* ---------- Disks: poses ---------- */
+  /* ---------- Disks: the stack in the holder (every pose comes from desk-motion.js) ---------- */
   const holderM = () => m4.pose([HOLDER.x, 0, HOLDER.z], HOLDER.a, 0);
-  // Standing in slot k of the holder: shutter up, label to the viewer, leaning back a little.
-  function slotPose(k) {
-    const s = (holder && holder.slots && holder.slots[k]) || { y: 0.009, z: -0.016 - k * 0.019, tilt: -0.12 };
-    return standingPose([0, s.y, s.z], -s.tilt);   // holder slots: negative tilt leans back
+  const slipM = () => m4.mul(holderM(), m4.pose([SLIP.x, 0, SLIP.z], SLIP.a, 0));
+  function anchors(aspect) {
+    return {
+      m4, holderM, macM, slots: (holder && holder.slots) || [], slot: SLOT, screen: SCREEN, DISK, MAG,
+      magPrint: () => footprint(MAG, [-1.5 * MAG.w, -MAG.l / 2], [MAG.w / 2, MAG.l / 2]),
+      slipPrint: () => footprint({ x: m4.point(slipM(), [0, 0, 0])[0], z: m4.point(slipM(), [0, 0, 0])[2], a: HOLDER.a + SLIP.a }, [-SLIP.w / 2, -SLIP.l / 2], [SLIP.w / 2, SLIP.l / 2]),
+      aspect: aspect || canvas.width / Math.max(1, canvas.height),
+      holderDims: holder && holder.dims, viewH: root.clientHeight, chassisBounds: CHASSIS_BOUNDS,
+      version: discovery, camAdjust: { ...CAM_ZERO, ...(discCams[discovery] || {}) },
+      paperDims: (window.DeskSlip && window.DeskSlip.dims && window.DeskSlip.dims[discovery]) || { w: SLIP.w, l: SLIP.l },
+    };
   }
-  // In front of the holder, lifted toward the reader: the disk being offered.
-  const presentedPose = () => standingPose([0.0, 0.05, 0.13], 0.2, 0.08);
-  function standingPose(bottomLocal, lean, yawExtra = 0) {
-    const pitch = Math.PI / 2 - lean;
-    const H = holderM(), yaw = HOLDER.a + yawExtra;
-    // Centre = bottom-edge point − R·(0, 0, l/2)  (the disk's rear edge is its bottom when standing).
-    const R = m4.pose([0, 0, 0], yaw, pitch), back = m4.dir(R, [0, 0, DISK.l / 2]);
-    return { p: sub(m4.point(H, bottomLocal), back), yaw, pitch };
+  const Motion = () => window.DeskMotion;
+  const SIFT = () => (reduceMotion ? 0.01 : (Motion() && Motion().SIFT_SECONDS) || 0.2);
+  const busy = () => load.s > 0 || load.dir !== 0;
+  const loadSlot = () => 0;                                  // the loaded disk is always the front one
+  const slotsShown = () => Math.max(1, Math.min(SHOWN, (holder && holder.slots && holder.slots.length) || SHOWN));
+  // The ring: slot k holds item (cur + k) mod N, so the FRONT disk (slot 0) is always the selection.
+  // Going forward the front disk lifts out, travels over the stack and drops in at the back while
+  // the others advance one slot; going back the back disk comes over to the front. With more items
+  // than slots, the travelling disk takes its next label while it is hidden at the back.
+  const ringN = () => Math.min(slotsShown(), items.length);
+  const itemAt = (k) => items[(((cur + k) % items.length) + items.length) % items.length];
+  const sift = { queue: [], active: null };                 // active: { d, dir, t, dur }
+  const CYCLE = () => (reduceMotion ? 0.01 : (Motion() && Motion().CYCLE_SECONDS) || 0.42);
+  function relabel(d, it) {
+    if (!it || d.id === it.id) return;
+    disks.delete(d.id); d.id = it.id; d.item = it; d.cell = cellFor(it); disks.set(d.id, d);
   }
-  const alignedPose = () => ({ p: m4.point(macM(), [SLOT.x, SLOT.y, SLOT.z + DISK.l / 2 + 0.07]), yaw: MAC.a, pitch: 0 });
-  const insertedPose = () => ({ p: m4.point(macM(), [SLOT.x, SLOT.y, SLOT.z - DISK.l / 2 - 0.012]), yaw: MAC.a, pitch: 0 });
-  const bez = (a, b, c, d, t) => { const u = 1 - t; return add(add(scl(a, u * u * u), scl(b, 3 * u * u * t)), add(scl(c, 3 * u * t * t), scl(d, t * t * t))); };
-  function lerpPose(A, B, t, lift) {
-    const p = lift ? bez(A.p, add(A.p, [0, lift, 0]), add(B.p, [0, lift * 0.5, 0]), B.p, t) : lerp3(A.p, B.p, t);
-    const dyaw = Math.atan2(Math.sin(B.yaw - A.yaw), Math.cos(B.yaw - A.yaw));   // the short way round
-    return { p, yaw: A.yaw + dyaw * t, pitch: lerp(A.pitch, B.pitch, t) };
-  }
-  // The drive's path: presented → aligned with the slot (flat, label up, shutter first) → inside.
-  function drivePose(s) {
-    const P = presentedPose(), A = alignedPose(), I = insertedPose();
-    if (s <= 0.62) return lerpPose(P, A, ease(s / 0.62), 0.14);
-    return lerpPose(A, I, ease((s - 0.62) / 0.38), 0);
-  }
-
-  // Where each disk should be: the chosen one presented (or in the drive), the next ones standing
-  // in the holder in order, wrapping round like a file you flip through.
-  const targetOf = (k) => (k < 0 ? presentedPose() : slotPose(k));
+  function diskAtSlot(k) { for (const d of disks.values()) if (!d.leaving && Math.round(d.pos) === k) return d; return null; }
   function layoutDisks(animate) {
-    const N = items.length, want = new Map();
-    if (N) {
-      want.set(curItem().id, -1);
-      for (let k = 0; k < Math.min(SHOWN, N - 1); k++) want.set(items[(cur + 1 + k) % N].id, k);
+    sift.queue.length = 0; sift.active = null;
+    const want = new Map();
+    for (let k = 0; k < ringN(); k++) want.set(itemAt(k).id, k);
+    for (const [id, d] of disks) if (!want.has(id) && !d.leaving) {
+      if (id === load.id && busy()) continue;                 // the disk in the drive stays put
+      d.leaving = true; d.dropTarget = 1;
+      if (!animate || reduceMotion) disks.delete(id);
     }
-    // Disks leaving the window rise out of the back of the holder and are recycled.
-    for (const [id, d] of disks) if (!want.has(id) && !d.leaving) { d.leaving = true; moveDisk(d, d.slot, null, animate); }
     for (const [id, k] of want) {
       let d = disks.get(id);
       if (!d) {
         const it = items.find((x) => x.id === id);
-        d = { id, item: it, slot: null, pose: null, anim: null, leaving: false, cell: cellFor(it) };
+        d = { id, item: it, pos: k, front: 0, drop: animate && !reduceMotion ? 1 : 0, dropTarget: 0, leaving: false, cell: cellFor(it) };
         disks.set(id, d);
-        const T = targetOf(k);   // new disks drop in at their slot from above
-        d.pose = animate ? { p: add(T.p, [0, 0.45, 0]), yaw: T.yaw, pitch: T.pitch } : T;
-        d.slot = animate ? null : k;
       }
-      d.leaving = false;
-      moveDisk(d, d.slot, k, animate);
+      d.pos = k; d.from = k; d.to = k; d.leaving = false; d.dropTarget = 0;
+      if (!animate || reduceMotion) d.front = k === 0 ? 1 : 0;
     }
   }
-  function moveDisk(d, from, to, animate) {
-    if (from === to && !d.anim) return;
-    const target = to == null ? (() => { const T = slotPose(SHOWN - 1); return { p: add(T.p, [0, 0.5, -0.05]), yaw: T.yaw, pitch: T.pitch }; })() : targetOf(to);
-    // Leaving or entering the holder means lifting clear of its lip (and of the disks behind).
-    const crosses = (from == null) !== (to == null) || (from === -1) !== (to === -1) || Math.abs((from ?? 0) - (to ?? 0)) > 1;
-    const lift = crosses ? (from === -1 || to === -1 ? 0.2 : 0.42) : 0.02;
-    d.slot = to;
-    if (!animate || reduceMotion || !d.pose) { d.pose = target; d.anim = null; if (to == null) disks.delete(d.id); return; }
-    d.anim = { from: d.pose, to: target, t: 0, dur: crosses ? 0.5 : 0.32, lift };
+  function startCycle(dir) {
+    const N = ringN();
+    if (N < 2) return;
+    const d = diskAtSlot(dir > 0 ? 0 : N - 1);
+    if (!d) { layoutDisks(true); return; }
+    if (dir < 0 && items.length > N) relabel(d, itemAt(-1));  // hidden at the back: it becomes the previous item
+    cur = (((cur + dir) % items.length) + items.length) % items.length;
+    if (discovery === "b" && paper.spring && paper.spring.x > 0.9) { paper.cur ^= 1; paper.swap = { t: 0, dir }; }   // the old card leaves, the new one arrives
+    for (const o of disks.values()) { if (o.leaving) continue; o.from = Math.round(o.pos); o.to = o === d ? (dir > 0 ? N - 1 : 0) : o.from - dir; }
+    sift.active = { d, dir, t: 0, dur: CYCLE() / (1 + 0.7 * sift.queue.length) };
+    showSelection(); syncButtons();
   }
   function stepDiskAnims(dt) {
-    for (const d of disks.values()) {
-      if (!d.anim) continue;
-      d.anim.t = Math.min(1, d.anim.t + dt / d.anim.dur);
-      d.pose = lerpPose(d.anim.from, d.anim.to, ease(d.anim.t), d.anim.lift);
-      if (d.anim.t >= 1) { d.anim = null; if (d.leaving) disks.delete(d.id); }
+    let moving = false;
+    const dr = dt / (reduceMotion ? 0.01 : 0.38), df = dt / (reduceMotion ? 0.01 : 0.22);
+    if (!sift.active && sift.queue.length) startCycle(sift.queue.shift());
+    const a = sift.active;
+    if (a) {
+      a.t = Math.min(1, a.t + dt / a.dur);
+      const e = Motion().cycleShift ? Motion().cycleShift(a.t) : a.t * a.t * (3 - 2 * a.t);   // the others move only while the traveller is clear above them
+      for (const o of disks.values()) if (!o.leaving && o !== a.d) o.pos = o.from + (o.to - o.from) * e;
+      if (a.t >= 1) {
+        a.d.pos = a.d.to; a.d.front = a.d.to === 0 ? 1 : 0;
+        for (const o of disks.values()) if (!o.leaving) o.pos = o.to;
+        if (a.dir > 0 && items.length > ringN()) relabel(a.d, itemAt(ringN() - 1));   // seated at the back, out of sight
+        sift.active = null;
+      }
+      moving = true;
     }
+    for (const [id, d] of disks) {
+      const fT = !d.leaving && (!a || a.d !== d) && Math.abs(d.pos) < 0.02 ? 1 : 0;
+      if (d.front !== fT) { d.front = d.front < fT ? Math.min(fT, d.front + df) : Math.max(fT, d.front - df); moving = true; }
+      if (d.drop !== d.dropTarget) { d.drop = d.drop < d.dropTarget ? Math.min(d.dropTarget, d.drop + dr) : Math.max(d.dropTarget, d.drop - dr); moving = true; }
+      if (d.leaving && d.drop >= 1) disks.delete(id);
+    }
+    return moving;
   }
   function diskMatrix(d) {
-    const P = d.id === load.id && load.s > 0 ? drivePose(load.s) : d.pose;
-    return m4.pose(P.p, P.yaw, P.pitch);
+    const A = anchors(), M = Motion();
+    if (d.id === load.id && busy()) return M.loadMatrix(A, 0, load.s);   // the selection is always slot 0; s linear
+    const a = sift.active;
+    if (a && a.d === d) {
+      if (M.cycleMatrix) return M.cycleMatrix(A, a.t, a.dir);
+      const S = M.slotMatrix(A, a.dir > 0 ? 0 : ringN() - 1, 0); S[13] += 0.45 * Math.sin(Math.PI * a.t); return S;   // until the motion module has the arc
+    }
+    const S = M.stackMatrix ? M.stackMatrix(A, d.pos, 1) : M.slotMatrix(A, Math.round(d.pos), ease(d.front));   // the module fades the front lift in over the first slot
+    if (d.drop > 0) S[13] += 0.5 * ease(d.drop);              // up out of the holder's open top
+    return S;
   }
 
   /* ---------- Tape labels ---------- */
@@ -508,12 +575,14 @@
     if (c < 0) c = 0;
     cells[c] = it.id;
     const LA = window.DeskObjects.LabelAtlas;
-    atlas.draw(c, { type: it.type || TYPE[it.kind] || "MEDIA", title: it.label || (LA.shortTitle ? LA.shortTitle(it.title || "Untitled") : it.title) });
+    // The tape and the paper read the same corrected label (slip.js's brief), when there is one.
+    let lab = it.label || it.title || "Untitled";
+    try { const b = window.DeskSlip && window.DeskSlip.brief && window.DeskSlip.brief(it); if (b && b.label) lab = b.label; else if (b && b.title && !it.label) lab = b.title; } catch (_) { /* the item's own */ }
+    atlas.draw(c, { type: it.type || TYPE[it.kind] || "MEDIA", title: it.label && lab === it.label ? lab : (LA.shortTitle ? LA.shortTitle(lab) : lab) });
     return c;
   }
 
-  /* ---------- The CRT picture for the chosen item (before it's loaded) ---------- */
-  const F = { ui: "Inter, system-ui, sans-serif", serif: "Newsreader, Georgia, serif", mono: "'IBM Plex Mono', ui-monospace, monospace", mast: "UnifrakturMaguntia, serif" };
+  /* ---------- Images ---------- */
   const imgCache = new Map();
   function loadImage(src) {
     if (!src) return Promise.resolve(null);
@@ -523,70 +592,17 @@
     }));
     return imgCache.get(src);
   }
-  const thumbOf = (it) => (it ? it.poster || (it.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(it.youtube)}/hqdefault.jpg` : "") : "");
-  function wrapText(ctx, text, x, y, maxW, lh, maxLines) {
-    const words = String(text || "").split(/\s+/).filter(Boolean); let line = "", n = 0;
-    for (const word of words) {
-      const test = line ? line + " " + word : word;
-      if (ctx.measureText(test).width > maxW && line) {
-        if (++n === maxLines) { ctx.fillText(line.replace(/[,;:.]?$/, "…"), x, y); return y + lh; }
-        ctx.fillText(line, x, y); y += lh; line = word;
-      } else line = test;
-    }
-    if (line) { ctx.fillText(line, x, y); y += lh; }
-    return y;
-  }
-  const domainOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (_) { return ""; } };
-  let screenToken = 0;
-  async function drawScreen(it, state) {
-    const token = ++screenToken;
-    const im = it ? await loadImage(thumbOf(it)) : null;
-    if (token !== screenToken || !screenCtx) return;
-    const W = screenCanvas.width, H = screenCanvas.height, x = screenCtx;
-    x.fillStyle = "#ECE7DB"; x.fillRect(0, 0, W, H);
-    const m = 70;
-    x.fillStyle = "#121210"; x.font = `52px ${F.mast}`; x.textBaseline = "alphabetic"; x.textAlign = "left";
-    x.fillText("The McLaughlin Times", m, 110);
-    x.font = `600 20px ${F.ui}`; x.textAlign = "right";
-    x.fillText(state === "loading" ? "READING DISK…" : "ON SCREEN", W - m, 104); x.textAlign = "left";
-    x.fillRect(m, 132, W - 2 * m, 3);
-    if (!it) { x.font = `italic 40px ${F.serif}`; x.fillText("Choose a disk.", m, 300); pushScreen(); return; }
-    const N = items.length, i = ((cur % N) + N) % N;
-    x.fillStyle = "#D2462B"; x.font = `600 22px ${F.mono}`;
-    x.fillText(`${String(i + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`, m, 196);
-    x.fillStyle = "#1E3A4C"; x.font = `700 22px ${F.ui}`;
-    x.fillText([it.type || TYPE[it.kind], it.publisher || it.creator].filter(Boolean).join("  ·  ").toUpperCase(), m + 130, 196);
-    const hasPic = !!im, colW = hasPic ? W * 0.5 - m : W - 2 * m;
-    x.fillStyle = "#121210"; x.font = `600 ${hasPic ? 58 : 72}px ${F.serif}`;
-    let y = wrapText(x, it.title, m, 290, colW, hasPic ? 66 : 80, hasPic ? 6 : 5);
-    x.font = `italic 30px ${F.serif}`; x.fillStyle = "#333";
-    const meta = [it.minutes ? `${it.minutes} min` : "", it.duration || "", domainOf(it.url)].filter(Boolean).join("  ·  ");
-    if (meta) wrapText(x, meta, m, y + 30, colW, 40, 2);
-    if (hasPic) {
-      const px = W * 0.5 + 10, pw = W - m - px, ph = Math.min(H - 330, pw * 0.75);
-      const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.max(pw / iw, ph / ih);
-      x.save(); x.beginPath(); x.rect(px, 230, pw, ph); x.clip();
-      x.filter = "grayscale(1) contrast(1.08)";
-      try { x.drawImage(im, px + (pw - iw * s) / 2, 230 + (ph - ih * s) / 2, iw * s, ih * s); } catch (_) { /* tainted or broken */ }
-      x.restore(); x.filter = "none";
-    }
-    x.fillStyle = "#121210"; x.fillRect(m, H - 120, W - 2 * m, 2);
-    x.font = `600 24px ${F.ui}`;
-    x.fillText(state === "loading" ? "Loading…" : "Insert the disk to open  ↵", m, H - 74);
-    pushScreen();
-  }
-  const pushScreen = () => { if (gl && screenTex) { try { upload(screenTex, screenCanvas, true); } catch (_) { /* a cross-origin picture */ } } kick(); };
 
-  /* ---------- Caption, count, buttons ---------- */
-  function caption() {
-    const it = curItem();
+  /* ---------- The slip, the fallback caption, the count, the buttons ---------- */
+  // One selected id drives the raised disk, its tape, the slip and the fallback caption.
+  function showSelection() {
+    const it = curItem(), N = items.length, i = N ? ((cur % N) + N) % N : 0;
+    countN.textContent = N ? `${String(i + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}` : "";
     cap.status.hidden = true; cap.status.textContent = "";
-    if (!it) { cap.kicker.textContent = cap.title.textContent = cap.meta.textContent = countN.textContent = ""; return; }
-    const N = items.length, i = ((cur % N) + N) % N;
-    cap.kicker.textContent = [it.type || TYPE[it.kind], it.publisher || it.creator].filter(Boolean).join(" · ");
-    cap.title.textContent = it.title || "";
-    cap.meta.textContent = [it.description, it.minutes ? `${it.minutes} min` : it.duration, domainOf(it.url)].filter(Boolean).join(" · ");
-    countN.textContent = `${String(i + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`;
+    const S = window.DeskSlip;
+    if (S && it) { paperShow(it, { index: i + 1, total: N }); S.fillFallback(cap.fb, it, { index: i + 1, total: N }); }
+    else cap.fb.replaceChildren();
+    dirty = true; kick();
   }
   function syncButtons() {
     const loaded = load.dir > 0 || load.s >= 1;
@@ -594,55 +610,72 @@
     btnExpand.hidden = !loaded || !liveShown;
     btnExpand.textContent = expanded ? "Shrink" : "Expand";
     root.classList.toggle("is-loaded", loaded);
+    root.classList.toggle("is-browsing", view.to === "disks" && !busy());
+    root.dataset.focus = view.to;
+    root.querySelectorAll(".desk-nav button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === view.to)));
+    $(".desk-macnote").hidden = !(view.to === "screen" && view.t >= 1 && load.s <= 0 && load.dir === 0);
   }
+  // Go to a place on the desk. The disk stays in the drive when you leave the Mac (its playback
+  // pauses) and the picture comes back when you return.
+  function goFocus(place) {
+    if (cam.mode !== "desk" || load.dir !== 0 || arranging()) return;
+    if (place === view.to && view.t >= 1) return;
+    if (view.to === "screen" && place !== "screen" && controller && controller.pause) { try { controller.pause(); } catch (_) { /* fine */ } }
+    if (expanded) setExpanded(false);
+    view.from = cameraPose(canvas.width / Math.max(1, canvas.height));
+    view.to = place; view.t = 0;
+    if (place !== "disks") pendingLoad = null;
+    syncButtons(); kick();
+  }
+  const browse = (on) => goFocus(on ? "disks" : "overview");
 
   /* ---------- Choosing, loading, ejecting ---------- */
+  // Jump straight to an item (a new filter, a fresh feed): the ring is rebuilt around it.
   function select(i, animate = true) {
-    if (!items.length) { layoutDisks(animate); caption(); drawScreen(null); syncButtons(); return; }
-    const N = items.length;
-    cur = ((i % N) + N) % N;
-    layoutDisks(animate);
-    caption(); syncButtons();
-    drawScreen(curItem(), null);
-    kick();
+    if (items.length) cur = ((i % items.length) + items.length) % items.length;
+    layoutDisks(animate); showSelection(); syncButtons(); kick();
   }
-  function step(d) {
-    if (!items.length || cam.mode !== "desk") return;
-    if (load.s > 0 || load.dir > 0) {
-      // On the screen already: go straight to the next item. The old disk drops back into the
-      // holder, the new one is the one in the drive; no loading ritual between items.
-      unmountLive();
-      const N = items.length;
-      cur = (((cur + d) % N) + N) % N;
-      load.id = curItem().id; load.s = 1; load.dir = 1;
-      layoutDisks(true);
-      caption();
-      drawScreen(curItem(), "loading");
-      mountLive(curItem());
-      return;
-    }
-    select(cur + d);
+  // One sift: the front disk goes to the back (or the back one comes to the front). Presses queue
+  // (up to six) and each queued cycle runs quicker; a disk in the drive goes back first.
+  function step(d, n = 1) {
+    if (!items.length || cam.mode !== "desk" || load.dir !== 0) return;
+    if (view.to !== "disks") { goFocus("disks"); return; }    // the first gesture brings the holder close
+    if (load.s >= 1) swapOut();
+    for (let i = 0; i < n && sift.queue.length < 6; i++) sift.queue.push(d > 0 ? 1 : -1);
+    kick();
   }
   function activate() {
     const it = curItem();
-    if (!it || cam.mode !== "desk" || load.dir > 0) return;   // guard double activation
-    load.id = it.id; load.dir = 1;
-    drawScreen(it, "loading");
-    mountLive(it);                          // in the gesture, so a video may start with sound
+    if (!it || cam.mode !== "desk" || load.dir !== 0) return;
+    if (load.s >= 1) {                                         // another disk is in the drive
+      if (it.id === load.id) { goFocus("screen"); return; }
+      swapOut();
+    }
+    if (view.to !== "disks" || view.t < 0.999) { goFocus("disks"); pendingLoad = it.id; return; }   // to the holder first
+    pendingLoad = null;
+    load.id = it.id; load.dir = 1; mounted = false;         // the id is locked from here to the eject
     syncButtons(); kick();
+  }
+  // Choosing a different disk while one is in the drive: that one goes back to its own slot (it
+  // drops in from above, as a disk put back by hand), then the new one loads.
+  function swapOut() {
+    unmountLive(); mounted = false;
+    const d = disks.get(load.id);
+    if (d) { d.drop = 1; d.dropTarget = 0; }
+    load.s = 0; load.dir = 0; load.id = null;
   }
   function eject() {
     if (load.s <= 0 && load.dir <= 0) return false;
+    if (view.to !== "screen") { swapOut(); syncButtons(); kick(); return true; }   // not at the Mac: just put it back
     if (expanded) setExpanded(false);
-    unmountLive();
-    load.dir = -1; lean.target = 0;
-    drawScreen(curItem(), null);
+    unmountLive(); mounted = false;
+    load.dir = -1;
     syncButtons(); kick();
     return true;
   }
   function setGroup(g) {
-    if (!GROUPS[g] || g === group) return;
-    if (load.s > 0 || load.dir > 0) { unmountLive(); load.s = 0; load.dir = 0; load.id = null; lean.target = 0; }
+    if (!GROUPS[g] || g === group || load.dir !== 0) return;
+    if (load.s >= 1) { swapOut(); }                            // the loaded disk goes back before the stack changes
     group = g;
     root.querySelectorAll(".desk-filter button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === g)));
     items = g === "all" ? all.slice() : all.filter((it) => groupOf(it) === g);
@@ -663,7 +696,9 @@
         onExpandRequest: () => { if (token === mountToken) setExpanded(!expanded); },
         onStatus: (st) => {
           if (token !== mountToken || !st) return;
-          const msg = st.reason || (st.state === "missing" ? "The source link is missing from this edition's feed." : "");
+          // Only what the viewer needs to know (a missing source, an embed that fell back), not routine progress.
+          const routine = /^(ready|playing|paused|loading|ended|idle)$/i.test(st.state || "") || /\b(ready|loading)\b/i.test(st.reason || "");
+          const msg = routine ? "" : st.reason || (st.state === "missing" ? "The source link is missing from this edition's feed." : "");
           cap.status.hidden = !msg; cap.status.textContent = msg;
         },
       });
@@ -684,12 +719,12 @@
     screenEl.classList.toggle("is-expanded", expanded);
     root.classList.toggle("is-expanded", expanded);
     if (controller && controller.setExpanded) controller.setExpanded(expanded);
-    syncButtons(); kick();
+    dirty = true; syncButtons(); kick();
   }
   // Pin the live layer to the glass (or, expanded, to a large panel over the desk).
   function placeLive(w, h) {
     if (screenEl.hidden) return;
-    const show = lean.t >= 0.999 && load.s >= 1 && cam.mode === "desk";
+    const show = load.s >= 1 && load.dir === 0 && cam.mode === "desk" && view.to === "screen" && view.t >= 1;
     if (show !== liveShown) { liveShown = show; screenEl.classList.toggle("is-on", show); syncButtons(); }
     const X0 = lerp(SCREEN.x0, SCREEN.x1, INSET), X1 = lerp(SCREEN.x1, SCREEN.x0, INSET);
     const k = (INSET * (SCREEN.x1 - SCREEN.x0)) / (SCREEN.y1 - SCREEN.y0);
@@ -722,21 +757,6 @@
     dirty = true; kick();
   }
   window.addEventListener("resize", () => { if (live()) resize(); });
-  // The desk view: the Mac dominant, the holder beside it, the magazine at the edge of the frame.
-  function deskPose(aspect) {
-    // Framed on the holder, drawn halfway toward the Mac if the Mac has been moved (?arrange).
-    const target = [HOLDER.x + 0.04 + MAC.x * 0.5, 0.3, HOLDER.z + MAC.z * 0.5], az = 0.12, el = 0.24, dist = 5.0 * Math.max(1, 1.5 / aspect);
-    return { eye: [target[0] + Math.sin(az) * Math.cos(el) * dist, target[1] + Math.sin(el) * dist, target[2] + Math.cos(az) * Math.cos(el) * dist], target, up: [0, 1, 0], fov: FOV, shift: [0, 0] };
-  }
-  // Square on to the glass, the picture filling a comfortable part of the view.
-  function screenPose(aspect) {
-    const sc = [(SCREEN.x0 + SCREEN.x1) / 2, (SCREEN.y0 + SCREEN.y1) / 2, SCREEN.z], M = macM();
-    // The glass fills about 58% of the view height, lifted a little so the caption and the controls
-    // below it stay clear of the bezel.
-    const fit = Math.max((SCREEN.y1 - SCREEN.y0) / 0.58, (SCREEN.x1 - SCREEN.x0) / 0.62 / aspect);
-    const d = fit / 2 / Math.tan(FOV / 2);
-    return { eye: m4.point(M, [sc[0], sc[1] + d * 0.03, sc[2] + d]), target: m4.point(M, sc), up: [0, 1, 0], fov: FOV, shift: [0, 0.1] };
-  }
   // The reader's own camera, expressed on the desk: straight down over the magazine, at the
   // distance and field of view that make the desk magazine coincide with the reader's pages
   // pixel for pixel. The reader pans its book (bookOffset); here the camera pans instead, so the
@@ -764,7 +784,11 @@
     const W = root.clientWidth, H = root.clientHeight;
     if (cam.mode === "reading") return readingPose(readerView, W, H);
     if (arranging()) return arrangePose(aspect);
-    const settled = mixPose(deskPose(aspect), screenPose(aspect), ease(lean.t));
+    const A = anchors(aspect);
+    // During a load or an eject the motion module owns the whole path; otherwise the camera glides
+    // from wherever it was to the chosen place.
+    const settled = load.dir !== 0 ? Motion().loadCamera(A, load.s, loadSlot())
+      : view.from && view.t < 1 ? mixPose(view.from, placePose(view.to, A), ease(view.t), 0.12) : placePose(view.to, A);
     // Arrival: a brief beat on the settled cover, then a pull-back that starts gently but without
     // lingering (quadratic in, cubic out) and lands softly on the desk.
     if (cam.mode === "arrive") {
@@ -773,6 +797,37 @@
     }
     if (cam.mode === "return") return mixPose(cam.from, readingPose(cam.rect, W, H), ease(cam.t), 0.2);
     return settled;
+  }
+  function placePose(place, A) {
+    if (place === "disks") return Motion().browsePose(A);
+    if (place === "screen") return Motion().watchPose(A);
+    return overviewPose(A);
+  }
+  // The overview: every object on the desk in one calm three-quarter view from the front, fitted
+  // to the frame below the top bar (so it follows the arrangement wherever things are placed).
+  function overviewPose(A) {
+    const pts = [];
+    const add4 = (q, y) => q.forEach(([x, z]) => pts.push([x, y, z]));
+    add4(footprint(MAG, [-MAG.w / 2, -MAG.l / 2], [MAG.w / 2, MAG.l / 2]), 0.02);
+    add4(boxPrint("holder"), 0); add4(boxPrint("holder"), 0.4);
+    add4(A.slipPrint(), 0);
+    const CB = CHASSIS_BOUNDS;
+    add4(footprint(MAC, [CB[0][0], CB[0][2]], [0.86, 0.86]), 0); add4(footprint(MAC, [CB[0][0], CB[0][2]], [CB[1][0], CB[1][2]]), CB[1][1]);
+    let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const p of pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
+    const target = [(lo[0] + hi[0]) / 2, 0.12, (lo[2] + hi[2]) / 2];
+    const az = 0.0, el = 0.62, dir = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    const topBand = Math.min(0.3, 120 / Math.max(300, root.clientHeight));   // keep clear of the top bar
+    const fits = (d) => {
+      const eye = add(target, scl(dir, d)), V = m4.look(eye, target, [0, 1, 0]), P = m4.persp(FOV, A.aspect, 0.03, 60), M2 = m4.mul(P, V);
+      return pts.every((q) => {
+        const x = M2[0] * q[0] + M2[4] * q[1] + M2[8] * q[2] + M2[12], y = M2[1] * q[0] + M2[5] * q[1] + M2[9] * q[2] + M2[13], w = M2[3] * q[0] + M2[7] * q[1] + M2[11] * q[2] + M2[15];
+        return w > 0 && Math.abs(x / w) < 0.9 && y / w < 0.86 - topBand && y / w > -0.86;
+      });
+    };
+    let a = 1, b = 40;
+    for (let i = 0; i < 28; i++) { const m = (a + b) / 2; if (fits(m)) b = m; else a = m; }
+    return { eye: add(target, scl(dir, b)), target, up: [0, 1, 0], fov: FOV, shift: [0, -topBand / 2] };
   }
   function setCamera(w, h) {
     const P = cameraPose(w / h);
@@ -801,7 +856,7 @@
   }
   const vpCur = () => vp;
   const BOUNDS = {
-    get mac() { return [m4.point(macM(), [0, 0.45, 0]), 1.25]; },
+    get mac() { return [m4.point(macM(), [-0.05, 0.45, 0.15]), 1.2]; },
     get holder() { return [m4.point(holderM(), [0, 0.2, -0.16]), 0.4]; },
     get mag() { return [[MAG.x, 0.01, MAG.z], 0.55]; },
   };
@@ -812,9 +867,10 @@
     gl.uniform1f(u.uRough, o.rough ?? 0.5); gl.uniform1f(u.uSpec, o.spec ?? 0.04); gl.uniform1f(u.uMetal, o.metal || 0);
     gl.uniform1f(u.uMode, o.mode || 0); gl.uniform1f(u.uAlpha, o.alpha ?? 1); gl.uniform1f(u.uPad, o.pad || 0);
     gl.uniform1f(u.uLit, o.lit ?? 1); gl.uniform4fv(u.uRect, o.rect || [0, 0, 1, 1]);
+    gl.uniform3fv(u.uEmit, o.emit || [0, 0, 0]);
   }
   const drawPart = (m, name) => { const p = m.parts[name]; if (p && p.count) gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4); };
-  const PLASTIC = { color: [0.105, 0.108, 0.118], rough: 0.42, spec: 0.05 };
+  const PLASTIC = { color: [0.022, 0.022, 0.025], rough: 0.46, spec: 0.045 };   // black, textured shell
   const METAL = { color: [0.73, 0.74, 0.76], rough: 0.3, spec: 0.5, metal: 1 };
   function drawScene(mirror, coverLit) {
     const u = prog.model.u, fade = mirror ? 0.16 : 0;
@@ -823,7 +879,7 @@
     gl.uniformMatrix4fv(u.uVP, false, vp);
     gl.uniform3fv(u.uCam, eye);
     gl.uniform1f(u.uFade, fade);
-    gl.uniform1f(u.uGlow, ease(lean.t));
+    gl.uniform1f(u.uGlow, 0);
     gl.uniform1f(u.uPower, power);
     gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE0);
@@ -831,16 +887,41 @@
     // The Mac.
     if (vis(BOUNDS.mac)) {
       gl.uniformMatrix4fv(u.uM, false, W(macM()));
-      gl.bindTexture(gl.TEXTURE_2D, screenTex);
-      gl.bindVertexArray(model.vao);
-      for (const d of model.draws) {
-        setSurface(u, { color: d.color, rough: d.rough, spec: d.spec, mode: d.screen ? 1 : 0 });
-        gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, d.first * 4);
+      if (model) {
+        gl.bindVertexArray(model.vao);
+        for (const d of model.draws) {
+          setSurface(u, { color: d.color, rough: d.rough, spec: d.spec });
+          gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, d.first * 4);
+        }
       }
+      drawChassis(u);
     }
+    if (paper.draws.length) drawPaper(u, W); else drawSlip(u, W);
     // The magazine (while reading, the page engine draws it, exactly here).
     if (cam.mode !== "reading" && vis(BOUNDS.mag)) drawMagazine(u, W, coverLit);
     drawDisks(u, W, vis, mirror);
+  }
+  // The widescreen: warm ivory moulding, the glass (dark until a disk goes in), the amber lamp.
+  function drawChassis(u) {
+    if (!chassis) return;
+    gl.bindVertexArray(chassis.vao);
+    for (const name in chassis.parts) {
+      let o = Object.assign({ color: [0.78, 0.72, 0.6], rough: 0.5, spec: 0.04 }, chassis.materials[name] || {}, { mode: 0 });
+      if (name === "glass") o = { mode: 5 };
+      else if (name === "lamp") o = Object.assign({}, o, { color: o.color.map((c) => c * (0.15 + 0.85 * power)), emit: [2.6 * power, 1.15 * power, 0.22 * power] });
+      setSurface(u, o); drawPart(chassis, name);
+    }
+  }
+  // The paper slip on the desk, printed from slip.js's canvas.
+  function drawSlip(u, W) {
+    if (!slipMesh || !slipVersionShown) return;
+    gl.uniformMatrix4fv(u.uM, false, W(slipM()));
+    gl.bindVertexArray(slipMesh.vao);
+    gl.bindTexture(gl.TEXTURE_2D, slipTex);
+    setSurface(u, { mode: 2, rough: 0.85, spec: 0.03 });
+    drawPart(slipMesh, "face");
+    setSurface(u, { color: [0.62, 0.58, 0.5], rough: 0.9, spec: 0.02 });
+    drawPart(slipMesh, "edge");
   }
   function drawMagazine(u, W, coverLit) {
     gl.uniformMatrix4fv(u.uM, false, W(magM()));
@@ -854,7 +935,7 @@
     drawPart(magMesh, "edges");
   }
   function drawDisks(u, W, vis, mirror) {
-    if (!vis(BOUNDS.holder) && !(load.s > 0 && vis([m4.point(macM(), [SLOT.x, SLOT.y, SLOT.z + 0.3]), 0.5]))) return;
+    if (!vis(BOUNDS.holder) && !busy()) return;
     gl.bindVertexArray(floppy.vao);
     for (const d of disks.values()) {
       gl.uniformMatrix4fv(u.uM, false, W(diskMatrix(d)));
@@ -888,14 +969,17 @@
     gl.uniform3f(u.uMac, MAC.x, MAC.z, MAC.a);
     const sp = m4.point(magM(), [-MAG.w / 2, 0, 0]);
     gl.uniform4f(u.uOut, sp[0], sp[2], MAG.w, MAG.l / 2); gl.uniform1f(u.uOutA, MAG.a); gl.uniform1f(u.uArr, arranging() ? 1 : 0);
-    gl.uniform4f(u.uBody, (SCREEN.x0 + SCREEN.x1) / 2, -0.1, (SCREEN.x1 - SCREEN.x0) / 2 + 0.02, 0.36);
+    const CB = CHASSIS_BOUNDS;
+    gl.uniform4f(u.uBody, (CB[0][0] + CB[1][0]) / 2, (CB[0][2] + CB[1][2]) / 2, (CB[1][0] - CB[0][0]) / 2 - 0.02, (CB[1][2] - CB[0][2]) / 2 - 0.02);
     const boxes = [], ks = [];
     const putBox = (c, h, a, soft, k) => { boxes.push(c[0], c[1], h[0], h[1]); ks.push(a, soft, k); };
     if (cam.mode !== "reading") putBox([MAG.x, MAG.z], [MAG.w / 2, MAG.l / 2], MAG.a, 900, 0.55); else putBox([0, 0], [0, 0], 0, 1, 0);
     const hc = m4.point(holderM(), [0, 0, -0.13]);
     putBox([hc[0], hc[2]], [0.18, 0.14], HOLDER.a, 260, 0.42);
-    const pd = [...disks.values()].find((d) => d.slot === -1 && !(d.id === load.id && load.s > 0));
-    if (pd) { const p = pd.pose.p; putBox([p[0], p[2]], [DISK.w / 2, 0.012], pd.pose.yaw, 500, 0.18 * smooth(0.25, 0.05, p[1] - DISK.l / 2)); }
+    if (paper.draws.length) for (const c of paper.draws) { const sh = c.res.shadow; putBox([sh.x, sh.z], [sh.w, sh.l], sh.a, sh.soft, sh.alpha); }
+    else { const sc = m4.point(slipM(), [0, 0, 0]); putBox([sc[0], sc[2]], [SLIP.w / 2, SLIP.l / 2], HOLDER.a + SLIP.a, 1600, 0.35); }
+    const ld = busy() && disks.get(load.id);                  // the travelling disk's shadow
+    if (ld) { const D = diskMatrix(ld); putBox([D[12], D[14]], [DISK.w / 2, DISK.l / 2], Math.atan2(D[8], D[10]), 300, 0.3 * smooth(0.6, 0.05, D[13])); }
     while (boxes.length < 24) { boxes.push(0, 0, 0, 0); ks.push(0, 1, 0); }
     gl.uniform4fv(u.uBox, boxes); gl.uniform3fv(u.uBoxK, ks);
     gl.bindVertexArray(quad);
@@ -909,6 +993,8 @@
     const frameNo = live ? C.frame : -2;
     if (src && frameNo !== coverFrame) { upload(coverTex, src, true); coverFrame = frameNo; }
     if (atlas && atlas.version !== atlasVersion) { upload(atlasTex, atlas.canvas, true); atlasVersion = atlas.version; }
+    const S = window.DeskSlip;
+    if (S && S.canvas && S.version !== slipVersionShown) { upload(slipTex, S.canvas, true); slipVersionShown = S.version; }
   }
   // Is the desk magazine's cover actually in view? (Drives the cover's animation.)
   function coverVisible(w, h) {
@@ -937,20 +1023,25 @@
       cam.t = Math.min(1, cam.t + dt / (reduceMotion ? 0.01 : 1.6));
       moving = true;
     }
-    if (open && cam.mode !== "reading" && power < 1 && (cam.mode !== "arrive" || cam.t > 0.55)) { power = Math.min(1, power + dt / 1.1); moving = true; }
-    // The drive: in, then the camera comes to the screen; out, and it goes back.
+    // The Mac stays off while browsing; it wakes when a disk is chosen and dims on the eject.
+    const pT = load.dir > 0 || (load.s > 0 && load.dir === 0) ? 1 : 0;
+    if (power !== pT) { power = pT ? Math.min(1, power + dt / (reduceMotion ? 0.01 : 1.2)) : Math.max(0, power - dt / (reduceMotion ? 0.01 : 0.7)); moving = true; }
+    // The load: one continuous path (desk-motion.js) for the disk and the camera together.
     if (load.dir) {
-      load.s = clamp(load.s + (load.dir * dt) / (reduceMotion ? 0.01 : load.dir > 0 ? 1.0 : 0.6), 0, 1);
-      if (load.dir > 0 && load.s >= 1) lean.target = 1;
-      if (load.dir < 0 && load.s <= 0) { load.dir = 0; load.id = null; syncButtons(); }
-      if (load.dir < 0 || load.s < 1) moving = true;
+      const M = Motion(), dur = reduceMotion ? 0.01 : load.dir > 0 ? (M.LOAD_SECONDS || 2.4) : (M.EJECT_SECONDS || 1.6);
+      load.s = clamp(load.s + (load.dir * dt) / dur, 0, 1);
+      if (load.dir > 0 && load.s >= (Motion().SEATED_S || 0.86) && !mounted) { mounted = true; const it = items.find((x) => x.id === load.id); if (it) mountLive(it); }
+      if (load.dir > 0 && load.s >= 1) { load.dir = 0; view.to = "screen"; view.from = null; view.t = 1; syncButtons(); }
+      if (load.dir < 0 && load.s <= 0) { load.dir = 0; load.id = null; view.to = "disks"; view.from = null; view.t = 1; layoutDisks(true); syncButtons(); }
+      moving = true;
     }
-    const lt = clamp(lean.t + (lean.target ? dt : -dt) / (reduceMotion ? 0.01 : 0.85), 0, 1);
-    if (lt !== lean.t) { lean.t = lt; moving = true; }
-    for (const d of disks.values()) if (d.anim) moving = true;
-    stepDiskAnims(dt);
+    if (view.t < 1) { view.t = Math.min(1, view.t + dt / (reduceMotion ? 0.01 : 1.25)); moving = true; if (view.t >= 1) { view.from = null; syncButtons(); } }
+    if (pendingLoad && view.to === "disks" && view.t >= 1) { const it = curItem(); if (it && it.id === pendingLoad) activate(); else pendingLoad = null; }
+    if (stepDiskAnims(dt)) moving = true;
+    if (stepPaper(dt)) moving = true;
     const coverChanged = coverSeen && window.MagCover && window.MagCover.canvas && window.MagCover.frame !== coverFrame;
-    if (!moving && !dirty && !coverChanged) return;     // nothing to draw: stay idle
+    const slipChanged = window.DeskSlip && window.DeskSlip.version !== slipVersionShown;
+    if (!moving && !dirty && !coverChanged && !slipChanged) return;     // nothing to draw: stay idle
     dirty = false;
     updateTextures();
 
@@ -968,7 +1059,7 @@
     drawFloor();                                      // the desk, its shadows over the reflection
     gl.enable(gl.DEPTH_TEST);
     drawScene(false, coverLit);
-    if (open) { placeLive(w, h); placeCount(w, h); }
+    if (open) { placeLive(w, h); placeCount(w, h); placeSlipFallback(w, h); }
     coverSeen = coverVisible(w, h);
     if (window.MagCover) window.MagCover.setDeskVisible(coverSeen);
     if (cam.mode === "return" && cam.t >= 1) { finishReturn(); return; }
@@ -982,7 +1073,15 @@
   function placeCount(w, h) {
     const p = project(m4.point(holderM(), [0, 0, 0.06]), w, h), dpr = w / root.clientWidth;
     countEl.style.transform = `translate(${(p[0] / dpr).toFixed(1)}px, ${(p[1] / dpr + 14).toFixed(1)}px) translateX(-50%)`;
-    countEl.classList.toggle("is-away", lean.t > 0.3 || cam.mode !== "desk");
+    countEl.classList.toggle("is-away", view.to !== "disks" || view.t < 0.9 || busy() || cam.mode !== "desk");
+  }
+  // On a small view the slip is too small to read: the lower-left panel carries its text instead.
+  function placeSlipFallback(w, h) {
+    const dpr2 = w / root.clientWidth, P = paperFront(), M = P.M;
+    const a = project(m4.point(M, [0, 0, -P.l / 2]), w, h), b = project(m4.point(M, [0, 0, P.l / 2]), w, h);
+    const tall = Math.hypot(a[0] - b[0], a[1] - b[1]) / dpr2;
+    root.classList.toggle("slip-small", tall < 190);
+    root.classList.toggle("is-settled-disks", view.to === "disks" && view.t >= 1 && !busy());
   }
   function kick() { if (!raf && live() && !document.hidden) raf = requestAnimationFrame(frame); }
 
@@ -1001,22 +1100,32 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    screenCanvas = document.createElement("canvas"); screenCanvas.width = 1280; screenCanvas.height = 984;
-    screenCtx = screenCanvas.getContext("2d");
-    screenTex = texture(true); coverTex = texture(true); atlasTex = texture(true);
+    coverTex = texture(true); atlasTex = texture(true); slipTex = texture(true);
+    if (!window.MacChassis || !window.DeskMotion) throw new Error("mac-chassis.js or desk-motion.js didn't load");
+    chassis = buildChassis();
+    if (window.DeskObjects.slip) slipMesh = meshVAO(window.DeskObjects.slip({ w: SLIP.w, l: SLIP.l }));
+    if (window.DeskSlip) window.DeskSlip.onupdate = () => kick();   // a late picture: draw once more
     magMesh = meshVAO(magazineMesh(MAG.w, MAG.l, MAG.t));
     floppy = meshVAO(window.DeskObjects.floppy({ width: DISK.w, length: DISK.l, thickness: DISK.t }));
     holder = meshVAO(window.DeskObjects.holder({}));
     atlas = new window.DeskObjects.LabelAtlas({ cells: 16, cellW: 512, cellH: 384 });
     coverFallback = await loadImage("media/cover/great-basin.png");
-    model = await loadModel();
+    model = await loadModel().catch((e) => { console.warn("The keyboard and mouse didn't load:", e); return null; });
     // Original sources only (edition.js resolves them, after its own fetches: wait for them).
     for (let i = 0; i < 100 && !Array.isArray(window.MAG_SCREEN); i++) await new Promise((r) => setTimeout(r, 150));
     try { await document.fonts.ready; } catch (_) { /* draw anyway */ }
     ready = true;
+    root.dataset.discovery = discovery;
     loadItems();
     startReading();
     if (ARRANGE) setTimeout(() => arrive().then(syncArrange), 300);   // straight to the desk
+    // Home is the whole desk: put the paper down as soon as the scene is ready (unless the reader
+    // asked for the paper with ?paper, or reopened mid-issue).
+    else if (!new URLSearchParams(location.search).has("paper")) {
+      // app.js loads after the edition, sometimes long after on a busy machine: wait for it.
+      while (!window.MagBook) await new Promise((r) => setTimeout(r, 150));
+      if (window.MagBook.spread === 0 && !open) setTimeout(() => { if (!open && window.MagBook.spread === 0) arrive(); }, 200);
+    }
   }
   // The feed: every item edition.js resolved, each with a stable id (its source id).
   let itemsSource = null;
@@ -1070,7 +1179,7 @@
     readerView = window.MagBook ? window.MagBook.view() : readerView;
     cam.rect = readerView; cam.mode = "arrive"; cam.t = 0; power = 0;
     canvas.style.transform = "";
-    lean.t = lean.target = 0; load.s = 0; load.dir = 0; load.id = null;
+    view.to = "overview"; view.from = null; view.t = 1; pendingLoad = null; load.s = 0; load.dir = 0; load.id = null; mounted = false;
     root.classList.remove("is-ready", "is-leaving", "is-reading"); root.classList.add("is-arriving", "is-open");
     // The page engine steps aside in the same frame the desk magazine appears in its place.
     document.body.classList.add("desk-mode");
@@ -1079,9 +1188,9 @@
     syncButtons();
   }
   function leave() {
-    if (!open || cam.mode !== "desk") return;
+    if (!open || cam.mode !== "desk" || load.dir !== 0) return;
     unmountLive(); setExpanded(false);
-    load.s = 0; load.dir = 0; load.id = null; lean.target = 0;
+    load.s = 0; load.dir = 0; load.id = null; pendingLoad = null;
     layoutDisks(true);
     cam.from = cameraPose(canvas.width / canvas.height);
     // The reader waits underneath, closed at its front cover, exactly where the camera will land.
@@ -1104,7 +1213,7 @@
   function resetNow() {
     if (!open) return;
     unmountLive(); setExpanded(false);
-    load.s = 0; load.dir = 0; load.id = null; lean.t = lean.target = 0;
+    load.s = 0; load.dir = 0; load.id = null; view.to = "overview"; view.from = null; view.t = 1; pendingLoad = null; power = 0;
     open = false; cam.mode = "reading";
     root.classList.remove("is-arriving", "is-leaving", "is-ready", "is-open"); root.classList.add("is-reading");
     document.body.classList.remove("desk-mode");
@@ -1121,15 +1230,17 @@
     if (t && t.closest && t.closest("input, textarea, select, [contenteditable='true']")) return;
     if (cam.mode !== "desk") { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (arranging()) { if (arrangeKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
-    const loaded = load.s > 0 || load.dir > 0;
     let used = true;
-    if (e.key === "Escape") { if (expanded) setExpanded(false); else if (!eject()) leave(); }
+    const atScreen = view.to === "screen", loaded = load.s >= 1 && load.dir === 0;
+    if (e.key === "Escape") { if (expanded) setExpanded(false); else if (load.dir === 0) goFocus("overview"); }   // Esc: back to the whole desk
+    else if (load.dir !== 0) used = true;                                   // mid-load: hold still
+    else if (atScreen && loaded) { if (e.key === "ArrowUp") eject(); else used = !!(controller && controller.handleKey && controller.handleKey(e)); }
+    else if (view.to === "overview" && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "ArrowDown")) goFocus("disks");
     else if (e.key === "ArrowRight") step(1);
     else if (e.key === "ArrowLeft") step(-1);
-    else if (!loaded && (e.key === "Enter" || e.key === "ArrowDown" || e.key === " ")) { if (!e.repeat) activate(); }
-    else if (loaded && e.key === "ArrowUp") eject();
-    else if (/^[1-4]$/.test(e.key)) setGroup(Object.keys(GROUPS)[+e.key - 1]);
-    else if (loaded && controller && controller.handleKey) used = !!controller.handleKey(e);
+    else if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") { if (!e.repeat) activate(); }
+    else if (e.key === "ArrowUp" && view.to === "disks") goFocus("overview");
+    else if (view.to === "disks" && /^[1-4]$/.test(e.key)) setGroup(Object.keys(GROUPS)[+e.key - 1]);
     else used = false;
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
@@ -1159,9 +1270,15 @@
     }
     const mq = screenQuad(magM(), [[-MAG.w / 2, MAG.t, -MAG.l / 2], [MAG.w / 2, MAG.t, -MAG.l / 2], [MAG.w / 2, MAG.t, MAG.l / 2], [-MAG.w / 2, MAG.t, MAG.l / 2]]);
     if (inQuad(x, y, mq)) hits.push({ kind: "magazine", z: Math.min(...mq.map((p) => p[2])) });
+    const P = paperFront(), lq = screenQuad(P.M, [[-P.w / 2, P.y, -P.l / 2], [P.w / 2, P.y, -P.l / 2], [P.w / 2, P.y, P.l / 2], [-P.w / 2, P.y, P.l / 2]]);
+    if (inQuad(x, y, lq)) hits.push({ kind: "slip", z: Math.min(...lq.map((p) => p[2])) });
     const sq = screenQuad(macM(), [[SCREEN.x0, SCREEN.y1, SCREEN.z], [SCREEN.x1, SCREEN.y1, SCREEN.z], [SCREEN.x1, SCREEN.y0, SCREEN.z], [SCREEN.x0, SCREEN.y0, SCREEN.z]]);
     if (inQuad(x, y, sq)) hits.push({ kind: "screen", z: Math.min(...sq.map((p) => p[2])) });
     hits.sort((a, b) => a.z - b.z);
+    if (hits[0] && !(hits[0].kind === "screen" && view.to !== "screen")) return hits[0];
+    // Otherwise the objects' boxes: the holder, the Mac (with its keyboard and mouse).
+    const ray = rayAt(cx, cy);
+    if (ray) { const h = pickArr(ray); if (h && h.key !== "magazine") return { kind: h.key === "mac" ? "mac" : "holder" }; }
     return hits[0] || null;
   }
   let press = null;
@@ -1174,18 +1291,23 @@
     if (Math.hypot(dx, dy) > 8) return;
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
-    if (hit.kind === "magazine") leave();
-    else if (hit.kind === "screen") { if (!(load.s > 0 || load.dir > 0)) activate(); }
+    if (load.dir !== 0) return;
+    if (hit.kind === "magazine") leave();                      // the paper: read it
+    else if (hit.kind === "mac" || hit.kind === "screen") goFocus("screen");
+    else if (hit.kind === "holder") goFocus("disks");
+    else if (hit.kind === "slip") { if (view.to === "disks") activate(); else goFocus("disks"); }
     else if (hit.kind === "disk") {
-      if (hit.d.slot === -1) { if (!(load.s > 0 || load.dir > 0)) activate(); }
-      else { const i = items.findIndex((it) => it.id === hit.d.id); if (i >= 0) { if (load.s > 0 || load.dir > 0) eject(); select(i); } }
+      if (view.to !== "disks") { goFocus("disks"); return; }   // from anywhere else: go to the holder first
+      const k = Math.round(hit.d.pos), N = ringN();
+      if (k === 0 && !sift.active) activate();                  // the front disk: load it
+      else if (k > 0) { if (k <= N / 2) step(1, k); else step(-1, N - k); }   // sift round to it
     }
   });
   canvas.addEventListener("pointermove", (e) => {
     if (press || cam.mode !== "desk" || arranging()) return;
     const hit = pick(e.clientX, e.clientY);
     canvas.style.cursor = hit ? "pointer" : "";
-    canvas.title = hit && hit.kind === "magazine" ? "Read the magazine again" : "";
+    canvas.title = !hit ? "" : ({ magazine: "Read the paper", slip: view.to === "disks" ? "Load this disk" : "The disks", disk: view.to === "disks" ? "" : "The disks", holder: "The disks", mac: "The Mac", screen: "The Mac" })[hit.kind] || "";
   });
   let wheelAt = 0;
   canvas.addEventListener("wheel", (e) => {
@@ -1197,10 +1319,15 @@
     wheelAt = now; step((e.deltaY || e.deltaX) > 0 ? 1 : -1);
   }, { passive: false });
   root.querySelector(".desk-filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setGroup(b.dataset.g); });
-  $(".desk-back").addEventListener("click", () => { if (eject()) setTimeout(leave, 650); else leave(); });
+  root.querySelector(".desk-nav").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-go]"); if (!b) return;
+    if (b.dataset.go === "paper") leave(); else goFocus(b.dataset.go);
+    b.blur();
+  });
   $(".desk-count__prev").addEventListener("click", () => step(-1));
   $(".desk-count__next").addEventListener("click", () => step(1));
   btnLoad.addEventListener("click", activate);
+  $(".desk-macnote button").addEventListener("click", () => goFocus("disks"));
   btnEject.addEventListener("click", eject);
   btnExpand.addEventListener("click", () => setExpanded(!expanded));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { dirty = true; kick(); } });
@@ -1220,7 +1347,7 @@
   const ARR = {
     magazine: { label: "Magazine", box: () => [[-MAG.w / 2, 0, -MAG.l / 2], [MAG.w / 2, MAG.t + 0.012, MAG.l / 2]] },
     holder: { label: "Disk holder", box: () => { const d = (holder && holder.dims) || {}, hw = (d.outerWidth || 0.36) / 2; return [[-hw, 0, -(d.outerDepth || 0.28)], [hw, 0.38, 0.03]]; } },
-    mac: { label: "Mac, keyboard and mouse", box: () => [[-0.84, 0, -0.86], [0.84, 1, 0.86]] },
+    mac: { label: "Mac, keyboard and mouse", box: () => [[CHASSIS_BOUNDS[0][0], 0, CHASSIS_BOUNDS[0][2]], [0.86, CHASSIS_BOUNDS[1][1], 0.86]] },
   };
   function rayAt(cx, cy) {
     if (!lastPose) return null;
@@ -1288,14 +1415,147 @@
   }
   const layoutJSON = () => JSON.stringify(Object.fromEntries(Object.entries(LAYOUT_OBJ).map(([k, o]) => [k, { x: +o.x.toFixed(3), z: +o.z.toFixed(3), a: +o.a.toFixed(3) }])));
   function layoutChanged(save) {
-    for (const d of disks.values()) if (!d.anim && d.slot != null) d.pose = targetOf(d.slot);
     if (save) try { localStorage.setItem(LAYOUT_KEY, layoutJSON()); } catch (_) { /* private mode */ }
     syncArrange(); dirty = true; kick();
   }
+  // The paper's entrance and the version change (filled in by the paper section below).
+  let replayEntrance = () => {}, discoveryChanged = () => {};
+  /* ---------- The paper: lifts off the desk and floats beside the front disk (desk-paper.js) ---------- */
+  // Each version has its own sheet size and printed layout; B uses two cards (the old one leaves as
+  // the new one arrives). The pose and the shape come from desk-paper.js, the places from
+  // desk-motion.js; this only steps the spring, uploads the deformed vertices and draws.
+  const paper = { byVersion: {}, spring: null, swap: null, cur: 0, draws: [] };
+  function paperSurface(v, i) {
+    const S = window.DeskSlip;
+    if (!S) return null;
+    if (!S.surface) return S;                                  // the older single slip
+    const key = v + i;
+    return (paper.surfaces || (paper.surfaces = {}))[key] || (paper.surfaces[key] = S.surface(v));
+  }
+  function paperCard(v, i) {
+    const DP = window.DeskPaper;
+    const dims = (window.DeskSlip && window.DeskSlip.dims && window.DeskSlip.dims[v]) || { w: SLIP.w, l: SLIP.l };
+    const mesh = DP.create({ w: dims.w, l: dims.l, cols: 24, rows: 32, thickness: 0.0006 });
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const buf = (data, loc, size, usage) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      return b;
+    };
+    const posBuf = buf(mesh.pos, 0, 3, gl.DYNAMIC_DRAW), norBuf = buf(mesh.nor, 1, 3, gl.DYNAMIC_DRAW);
+    buf(mesh.uv, 2, 2, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    const parts = {};
+    for (const p of mesh.parts) parts[p.name] = p;
+    return { v, i, mesh, vao, parts, posBuf, norBuf, tex: texture(true), texVersion: -1, res: DP.newResult() };
+  }
+  function paperCards(v) { return paper.byVersion[v] || (paper.byVersion[v] = [paperCard(v, 0), paperCard(v, 1)]); }
+  // Print the selection on the current card (B: the arriving card; the leaving one keeps its story).
+  function paperShow(it, ctx) {
+    const s = paperSurface(discovery, discovery === "b" ? paper.cur : 0);
+    if (s && it) s.show(it, ctx);
+  }
+  function paperUp() {
+    return cam.mode === "desk" && view.to === "disks" && view.t > 0.35 && load.dir === 0 && load.s <= 0 && !arranging();
+  }
+  function stepPaper(dt) {
+    const DP = window.DeskPaper, M = Motion();
+    if (!DP || !gl || !M || !M.paperAirMatrix) return false;
+    if (!paper.spring) paper.spring = new DP.Spring({ x: 0, v: 0 });
+    const sp = paper.spring, target = paperUp() ? 1 : 0, x0 = sp.x;
+    if (reduceMotion) sp.set(target, 0); else sp.step(target, dt);
+    let moving = sp.x !== x0 || !sp.settled(target, 1e-4);
+    if (paper.swap) {
+      paper.swap.t = Math.min(1, paper.swap.t + dt / (reduceMotion ? 0.01 : 0.5));
+      if (paper.swap.t >= 1) paper.swap = null;
+      moving = true;
+    }
+    // Poses and shapes for this frame.
+    const A = anchors(), cards = paperCards(discovery), rest = M.paperRestMatrix(A), air = M.paperAirMatrix(A);
+    paper.draws.length = 0;
+    if (paper.swap && discovery === "b") {
+      const o = cards[paper.cur ^ 1], n = cards[paper.cur], s = paper.swap;
+      DP.swap(air, s.t, s.dir, "out", o.mesh, o.res); DP.swap(air, s.t, s.dir, "in", n.mesh, n.res);
+      if (o.res.alpha > 0.01) paper.draws.push(o);
+      if (n.res.alpha > 0.01) paper.draws.push(n);
+    } else {
+      const c = cards[discovery === "b" ? paper.cur : 0];
+      DP.lift(rest, air, sp.x, sp.v || 0, c.mesh, c.res);
+      paper.draws.push(c);
+    }
+    for (const c of paper.draws) {
+      if (c.mesh.update(c.res.params)) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, c.posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, c.mesh.pos);
+        gl.bindBuffer(gl.ARRAY_BUFFER, c.norBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, c.mesh.nor);
+      }
+      const s = paperSurface(c.v, c.v === "b" ? c.i : 0);
+      if (s && s.canvas && s.version !== c.texVersion) { upload(c.tex, s.canvas, true); c.texVersion = s.version; moving = true; }
+    }
+    return moving;
+  }
+  function drawPaper(u, W) {
+    for (const c of paper.draws) {
+      if (c.texVersion < 0) continue;                          // nothing printed yet
+      const al = c.res.alpha ?? 1;
+      gl.uniformMatrix4fv(u.uM, false, W(c.res.M));
+      gl.bindVertexArray(c.vao);
+      gl.bindTexture(gl.TEXTURE_2D, c.tex);
+      setSurface(u, { mode: 2, rough: 0.85, spec: 0.03, alpha: al });
+      drawPart(c, "face");
+      setSurface(u, { color: [0.78, 0.75, 0.68], rough: 0.9, spec: 0.02, alpha: al });
+      drawPart(c, "back");
+      setSurface(u, { color: [0.62, 0.58, 0.5], rough: 0.9, spec: 0.02, alpha: al });
+      drawPart(c, "edge");
+    }
+  }
+  // The card in front (for picking and the small-view fallback): its matrix and size.
+  function paperFront() {
+    const c = paper.draws[paper.draws.length - 1];
+    return c ? { M: c.res.M, w: c.mesh.w, l: c.mesh.l, y: c.mesh.thickness } : { M: slipM(), w: SLIP.w, l: SLIP.l, y: 0.002 };
+  }
+  replayEntrance = () => {
+    if (cam.mode !== "desk") return;
+    if (view.to !== "disks") goFocus("disks");
+    if (paper.spring) paper.spring.set(0, 0);
+    paper.swap = null; dirty = true; kick();
+  };
+  discoveryChanged = () => {
+    paper.swap = null; paper.cur = 0;
+    if (paper.spring) paper.spring.set(0, 0);                 // the new version's paper makes its entrance
+    showSelection();
+  };
   let arrEl = null;
+  function saveDiscCams() { try { localStorage.setItem(DISC_CAMS_KEY, JSON.stringify(discCams)); } catch (_) { /* private mode */ } }
+  function syncDisc(note) {
+    if (!arrEl) return;
+    arrEl.querySelector(".desk-disc__name").textContent = discovery.toUpperCase() + " · " + DISC_NAMES[discovery];
+    arrEl.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === discovery)));
+    const c = { ...CAM_ZERO, ...(discCams[discovery] || {}) };
+    arrEl.querySelectorAll("input[data-c]").forEach((r) => { r.value = c[r.dataset.c]; });
+    if (note != null) arrEl.querySelector(".desk-disc__note").textContent = note;
+  }
+  // Switch version: the same selected item stays in front; the camera and the paper re-enter.
+  function setDiscovery(v) {
+    if (!/^[abc]$/.test(v) || v === discovery) return;
+    discovery = v;
+    try { localStorage.setItem(DISC_KEY, v); } catch (_) { /* private mode */ }
+    root.dataset.discovery = v;
+    if (cam.mode === "desk" && !arranging()) {
+      if (view.to === "disks") { view.from = cameraPose(canvas.width / Math.max(1, canvas.height)); view.t = 0; }
+      else goFocus("disks");
+    }
+    discoveryChanged();
+    syncDisc(""); dirty = true; kick();
+  }
   function syncArrange() {
     if (!arrEl) return;
+    syncDisc();
     root.classList.toggle("is-arranging", arr.on);
+    root.classList.toggle("is-comparing", true);
     arrEl.querySelector('[data-a="toggle"]').textContent = arr.on ? "Try it out" : "Back to arranging";
     arrEl.querySelector(".desk-arrange__body").hidden = !arr.on;
     arrEl.querySelector(".desk-arrange__list").innerHTML = Object.entries(LAYOUT_OBJ).map(([k, o]) =>
@@ -1312,10 +1572,26 @@
     chk.classList.toggle("is-warn", notes.length > 0);
     arrEl.querySelector(".desk-arrange__json").textContent = layoutJSON();
   }
-  if (ARRANGE) {
+  if (COMPARE) {
     arrEl = document.createElement("div");
     arrEl.className = "desk-arrange";
     arrEl.innerHTML = `
+      <section class="desk-disc" aria-label="Compare the disk discovery versions">
+        <div class="desk-arrange__head"><strong>Disk discovery</strong><span class="desk-disc__name"></span></div>
+        <div class="desk-disc__versions" role="group" aria-label="Version">
+          <button type="button" data-v="a" title="Floating Editorial Slip">A</button><button type="button" data-v="b" title="Physical Archive">B</button><button type="button" data-v="c" title="Cinematic Editorial Preview">C</button>
+          <button type="button" data-d="replay" title="Replay the paper's entrance">Replay entrance</button>
+        </div>
+        <div class="desk-disc__cam">
+          <label>Turn <input type="range" data-c="yaw" min="-0.6" max="0.6" step="0.01"></label>
+          <label>Tilt <input type="range" data-c="pitch" min="-0.35" max="0.35" step="0.01"></label>
+          <label>Distance <input type="range" data-c="dist" min="-0.8" max="1.2" step="0.01"></label>
+          <label>Side <input type="range" data-c="x" min="-0.4" max="0.4" step="0.005"></label>
+          <label>Height <input type="range" data-c="y" min="-0.25" max="0.35" step="0.005"></label>
+        </div>
+        <div class="desk-arrange__btns"><button type="button" data-d="save">Save this camera</button><button type="button" data-d="camreset">Reset camera</button></div>
+        <p class="desk-disc__note"></p>
+      </section>
       <div class="desk-arrange__head"><strong>Arrange the desk</strong><button type="button" data-a="toggle">Try it out</button></div>
       <div class="desk-arrange__body">
         <p class="desk-arrange__help">Drag an object to move it. Shift-drag, or Q and E, to turn it. Arrow keys nudge the selected one (Shift for bigger steps). Drag the bare desk to look around; scroll to zoom. The dashed line is where the magazine lies open.</p>
@@ -1325,7 +1601,22 @@
         <div class="desk-arrange__btns"><button type="button" data-a="copy">Copy layout</button><button type="button" data-a="reset">Reset to default</button></div>
       </div>`;
     root.appendChild(arrEl);
+    arrEl.addEventListener("input", (e) => {
+      const r = e.target.closest("input[data-c]"); if (!r) return;
+      discCams[discovery] = { ...CAM_ZERO, ...(discCams[discovery] || {}), [r.dataset.c]: +r.value };
+      if (view.to !== "disks" && !arranging()) goFocus("disks");
+      syncDisc("Not saved yet."); dirty = true; kick();
+    });
     arrEl.addEventListener("click", (e) => {
+      const v = e.target.closest("button[data-v]");
+      if (v) { setDiscovery(v.dataset.v); v.blur(); return; }
+      const dbtn = e.target.closest("button[data-d]");
+      if (dbtn) {
+        if (dbtn.dataset.d === "replay") replayEntrance();
+        else if (dbtn.dataset.d === "save") { saveDiscCams(); syncDisc("Saved for version " + discovery.toUpperCase() + "."); }
+        else if (dbtn.dataset.d === "camreset") { delete discCams[discovery]; saveDiscCams(); syncDisc("Back to the default camera."); dirty = true; kick(); }
+        dbtn.blur(); return;
+      }
       const li = e.target.closest("li[data-k]");
       if (li) { arr.sel = li.dataset.k; syncArrange(); return; }
       const b = e.target.closest("button[data-a]"); if (!b) return;
@@ -1407,6 +1698,6 @@
   window.MagDesk = {
     arrive, leave, select, activate, eject, setGroup, syncReader,
     get open() { return open; }, get ready() { return ready; }, get items() { return items.slice(); },
-    get state() { return { cam: cam.mode, camT: cam.t, load: { ...load }, lean: lean.t, cur, liveShown, expanded, disks: disks.size, reading, open, dpr }; },
+    get state() { return { cam: cam.mode, camT: cam.t, load: { ...load }, focus: view.to, focusT: view.t, power, cur, selectedId: curItem() && curItem().id, liveShown, expanded, disks: disks.size, reading, open, dpr }; },
   };
 })();

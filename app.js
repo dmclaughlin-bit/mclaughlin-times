@@ -790,6 +790,27 @@
     }
     return true;
   }
+  // Put the paper down from anywhere: at the back cover this is the chosen A/B transition; from
+  // any other page the leaves flip back fast (as B does) to the front cover, then the desk takes
+  // over from that same closed cover.
+  function toDesk() {
+    if (transition || document.body.classList.contains("desk-mode")) return false;
+    if (turnedCount() === n && leaves.every(isResting)) return startTransition();
+    exitCentrefold(); setPeel(null); hideHint();
+    pauseHiddenMedia(-1);
+    transition = { v: "b", t0: performance.now() };
+    document.body.classList.add("is-transitioning");
+    if (turnedCount() === 0 && leaves.every(isResting)) { handOff(); return true; }
+    turnBoost = reduceMotion ? 1 : 1.9;
+    goTo(0, reduceMotion ? 0 : 55);
+    const wait = () => {
+      if (!transition) return;
+      if (turnedCount() === 0 && leaves.every((l) => isResting(l) && l.t <= REST)) { turnBoost = 1; blockStiff = 0; handOff(); return; }
+      setTimeout(wait, 60);
+    };
+    setTimeout(wait, 200);
+    return true;
+  }
   // The cover has settled (its animation resumes now); give the desk its starting frame.
   function handOff() {
     const settleMs = reduceMotion ? 0 : 180;
@@ -1477,6 +1498,7 @@
   btn.prev.addEventListener("click", () => { hideHint(); prev(); });
   btn.first.addEventListener("click", () => goTo(0));
   btn.last.addEventListener("click", () => goTo(n));
+  $("btnDesk").addEventListener("click", (e) => { e.currentTarget.blur(); toDesk(); });
 
   /* ---------- Video tour ----------
      ↓ goes to the next video in the magazine, ↑ to the previous one: the magazine turns to its page,
@@ -1576,6 +1598,7 @@
         else { hideHint(); next(); }
         break;
       case "Home": e.preventDefault(); goTo(0); break;
+      case "Escape": e.preventDefault(); toDesk(); break;
       case "End": e.preventDefault(); goTo(n); break;
       default: break;
     }
@@ -1594,7 +1617,7 @@
 
   // For stream.js: reopen the paper when the reader comes back from the screen.
   window.MagBook = {
-    goTo, coverRect, resetToLast, startTransition, variants: VARIANTS,
+    goTo, coverRect, resetToLast, startTransition, toDesk, variants: VARIANTS,
     get variant() { return variant(); },
     get spread() { return turnedCount(); }, get last() { return n; },
     get busy() { return !!transition; },
@@ -1626,11 +1649,12 @@
     const inDesk = document.body.classList.contains("desk-mode");
     const seen = !document.hidden && ((!inDesk && coverInReader && !transition) || (inDesk && MagCover.desk));
     MagCover.dispose.setActive(seen);
+    if (MagCover.dispose.setMaxFps) MagCover.dispose.setMaxFps(inDesk ? 12 : 0);   // small on the desk: fewer paints
   }
   if (coverLive) {
     const L = coverLive;
     L.face = faces.findIndex((f) => f.lives.includes(L));
-    import("./media/cover/ridgeline.js").then((mod) => {
+    import("./media/cover/ridgeline.js?v=2").then((mod) => {
       MagCover.dispose = mod.mountRidgeline(L.el, {
         onFrame: (cv) => { MagCover.canvas = cv; MagCover.frame++; },
       });

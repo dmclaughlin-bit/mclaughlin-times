@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DeskPaper preview</title>
+<style>
+  html, body { margin: 0; background: #111; color: #bbb; font: 12px/1.3 ui-monospace, Menlo, monospace; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; }
+  figure { margin: 0; position: relative; }
+  figcaption { position: absolute; left: 6px; top: 4px; color: #ddd; text-shadow: 0 1px 2px #000; }
+  canvas.v { width: 100%; display: block; }
+</style>
+</head>
+<body>
+<!-- Standalone check of desk-paper.js (no desk.js). ?mode=lift|drop|swapf|swapb|live
+     Storyboards render a grid of frames at fixed times; live plays the lift → hold → drop loop. -->
+<div id="grid"></div>
+<script src="../desk-paper.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DeskPaper, Q = new URLSearchParams(location.search), MODE = Q.get('mode') || 'lift';
+  const W = 0.27, L = 0.36;
+  // Matrices like DeskMotion's paperRestMatrix / paperAirMatrix (see test.js).
+  function restM() { const a = -0.38, c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0.42, 0.0005, 0.12, 1]); }
+  function airM() {
+    const az = -0.28, el = 0.2, n = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    const d = n[1]; let pu = [-n[0] * d, 1 - d * d, -n[2] * d]; const pl = Math.hypot(...pu); pu = pu.map((x) => x / pl);
+    const right = [pu[1] * n[2] - pu[2] * n[1], pu[2] * n[0] - pu[0] * n[2], pu[0] * n[1] - pu[1] * n[0]];
+    const c = [0.5 + pu[0] * L / 2, 0.1 + pu[1] * L / 2, 0.02 + pu[2] * L / 2];
+    return new Float32Array([...right, 0, ...n, 0, -pu[0], -pu[1], -pu[2], 0, ...c, 1]);
+  }
+  const R = restM(), A = airM();
+
+  // A printed test page: headline, standfirst, columns, a mono photo block.
+  function printCanvas() {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1440;
+    const g = c.getContext('2d');
+    g.fillStyle = '#efe8da'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#1a1916';
+    g.font = '600 34px Georgia, serif'; g.fillText('THE McLAUGHLIN TIMES  ·  DISK 3 OF 12', 70, 100);
+    g.fillRect(70, 120, 940, 4);
+    g.font = 'bold 96px Georgia, serif'; g.fillText('The leading edge', 70, 250); g.fillText('rises first', 70, 350);
+    g.font = 'italic 40px Georgia, serif'; g.fillText('A sheet lifts off the desk, bends a little,', 70, 430); g.fillText('and settles to be read.', 70, 480);
+    const grd = g.createLinearGradient(0, 540, 0, 980); grd.addColorStop(0, '#777'); grd.addColorStop(1, '#2b2b2b');
+    g.fillStyle = grd; g.fillRect(70, 530, 940, 450);
+    g.fillStyle = '#1a1916'; g.font = '30px Georgia, serif';
+    for (let k = 0; k < 9; k++) g.fillText('Short-form video · 4 min · Example Publisher · grid line ' + (k + 1), 70, 1040 + k * 42);
+    g.strokeStyle = '#c33'; g.lineWidth = 3; g.strokeRect(6, 6, c.width - 12, c.height - 12);   // edge check
+    return c;
+  }
+
+  // ---------- GL ----------
+  function setup(canvas) {
+    const gl = canvas.getContext('webgl2', { antialias: true });
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+      gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aNor'); gl.bindAttribLocation(p, 2, 'aUV'); gl.linkProgram(p);
+      const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); } return { p, u }; };
+    const paper = prog(`#version 300 es
+      in vec3 aPos; in vec3 aNor; in vec2 aUV; uniform mat4 uVP, uM; out vec3 vW, vN; out vec2 vUV;
+      void main() { vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uM) * aNor; vUV = aUV; gl_Position = uVP * w; }`,
+      `#version 300 es
+      precision highp float; in vec3 vW, vN; in vec2 vUV; out vec4 o;
+      uniform sampler2D uTex; uniform vec3 uCam, uColor; uniform float uMode, uAlpha;
+      void main() {
+        vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(uCam - vW), Lk = normalize(vec3(-0.55, 0.85, 0.75)), Lf = normalize(vec3(0.95, 0.3, 0.45));
+        vec3 base = uMode > 0.5 ? pow(texture(uTex, vUV).rgb, vec3(2.2)) : uColor;
+        vec3 c = base * (0.12 + 2.2 * max(dot(N, Lk), 0.0) * vec3(1.0, 0.95, 0.88) + 0.5 * max(dot(N, Lf), 0.0) * vec3(0.62, 0.72, 0.95));
+        c += 0.03 * pow(max(dot(N, normalize(Lk + V)), 0.0), 40.0);
+        c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
+        o = vec4(pow(c, vec3(1.0 / 2.2)), uAlpha);
+      }`);
+    const floor = prog(`#version 300 es
+      in vec3 aPos; uniform mat4 uVP; out vec3 vW; void main() { vW = aPos; gl_Position = uVP * vec4(aPos, 1.0); }`,
+      `#version 300 es
+      precision highp float; in vec3 vW; out vec4 o; uniform vec4 uBox; uniform vec3 uBoxK;
+      float box(vec2 p, vec2 h) { return length(max(abs(p) - h, 0.0)); }
+      void main() {
+        vec2 p = vW.xz; float ca = cos(uBoxK.x), sa = sin(uBoxK.x);
+        vec2 q = mat2(ca, sa, -sa, ca) * (p - uBox.xy); float d = box(q, uBox.zw);
+        float s = uBoxK.z * exp(-d * d * uBoxK.y);
+        float grid = step(0.985, fract(p.x * 10.0)) + step(0.985, fract(p.y * 10.0));
+        vec3 c = vec3(0.16, 0.15, 0.135) * (1.0 + 0.25 * grid) * (1.0 - clamp(s, 0.0, 0.85));
+        o = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
+      }`);
+    // Mesh buffers (dynamic pos/nor).
+    const mesh = D.create({ w: W, l: L, cols: 24, rows: 32, thickness: 0.0006 });
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const buf = (data, loc, size, usage) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); return b; };
+    const bPos = buf(mesh.pos, 0, 3, gl.DYNAMIC_DRAW), bNor = buf(mesh.nor, 1, 3, gl.DYNAMIC_DRAW); buf(mesh.uv, 2, 2, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
+    const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao);
+    buf(new Float32Array([-2, 0, -2, 2, 0, -2, -2, 0, 2, 2, 0, 2]), 0, 3, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, printCanvas());
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    return { gl, paper, floor, mesh, vao, fvao, bPos, bNor, tex };
+  }
+  function viewProj(aspect) {
+    const side = Q.get('cam') === 'side';
+    const eye = side ? [1.45, 0.32, 0.35] : [0.0, 0.52, 1.12], at = side ? [0.46, 0.18, 0.06] : [0.47, 0.24, 0.05], up = [0, 1, 0];
+    const sub = (a, b) => a.map((x, i) => x - b[i]), nrm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
+    const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const z = nrm(sub(eye, at)), x = nrm(cr(up, z)), y = cr(z, x);
+    const V = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
+    const f = 1 / Math.tan(0.6 / 2), n = 0.05, fa = 20, r = 1 / (n - fa);
+    const P = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (n + fa) * r, -1, 0, 0, 2 * n * fa * r, 0];
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + rr] * V[c * 4 + k]; o[c * 4 + rr] = s; }
+    return { vp: o, eye };
+  }
+  // Draw one or more sheets: items = [{res}] (res from lift/swap).
+  function draw(G, items) {
+    const gl = G.gl, cv = gl.canvas; gl.viewport(0, 0, cv.width, cv.height);
+    gl.clearColor(0.05, 0.05, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    const { vp, eye } = viewProj(cv.width / cv.height);
+    gl.useProgram(G.floor.p); gl.uniformMatrix4fv(G.floor.u.uVP, false, vp);
+    const s = items[0].shadow; gl.uniform4f(G.floor.u.uBox, s.x, s.z, s.w, s.l); gl.uniform3f(G.floor.u.uBoxK, s.a, s.soft, s.alpha);
+    gl.bindVertexArray(G.fvao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    for (const res of items) {
+      if (G.mesh.update(res.params)) { gl.bindBuffer(gl.ARRAY_BUFFER, G.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, G.mesh.pos); gl.bindBuffer(gl.ARRAY_BUFFER, G.bNor); gl.bufferSubData(gl.ARRAY_BUFFER, 0, G.mesh.nor); }
+      const u = G.paper.u; gl.useProgram(G.paper.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uM, false, res.M); gl.uniform3fv(u.uCam, eye);
+      gl.uniform1f(u.uAlpha, res.alpha); gl.bindVertexArray(G.vao); gl.bindTexture(gl.TEXTURE_2D, G.tex);
+      const P = G.mesh.parts;
+      gl.uniform1f(u.uMode, 1); gl.drawElements(gl.TRIANGLES, P.face.count, gl.UNSIGNED_INT, P.face.first * 4);
+      gl.uniform1f(u.uMode, 0); gl.uniform3f(u.uColor, 0.62, 0.6, 0.55); gl.drawElements(gl.TRIANGLES, P.back.count, gl.UNSIGNED_INT, P.back.first * 4);
+      gl.uniform3f(u.uColor, 0.5, 0.47, 0.4); gl.drawElements(gl.TRIANGLES, P.edge.count, gl.UNSIGNED_INT, P.edge.first * 4);
+    }
+    gl.disable(gl.BLEND);
+  }
+  const opts = { w: W, l: L, thickness: 0.0006 };
+  function panel(caption) {
+    const f = document.createElement('figure'), c = document.createElement('canvas'), cap = document.createElement('figcaption');
+    c.className = 'v'; c.width = 640; c.height = 400; cap.textContent = caption; f.append(c, cap); document.getElementById('grid').append(f); return setup(c);
+  }
+  // Spring-sampled storyboard: frames at the given ms.
+  function storyboard(target, from, times) {
+    const sp = new D.Spring({ x: from }); let t = 0;
+    for (const ms of times) {
+      while (t < ms / 1000 - 1e-9) { sp.step(target, 1 / 240); t += 1 / 240; }
+      const res = D.lift(R, A, sp.x, sp.v, opts);
+      draw(panel(`${ms} ms  t=${sp.x.toFixed(3)}  lead=${res.params.lead.toFixed(2)} bend=${res.params.bend.toFixed(3)}`), [res]);
+    }
+  }
+  if (MODE === 'lift') storyboard(1, 0, [0, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 600]);
+  else if (MODE === 'drop') storyboard(0, 1, [0, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 600]);
+  else if (MODE === 'swapf' || MODE === 'swapb') {
+    const dir = MODE === 'swapf' ? 1 : -1;
+    for (const t of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]) {
+      const o = D.swap(A, t, dir, 'out', opts), i = D.swap(A, t, dir, 'in', opts);
+      draw(panel(`swap dir ${dir} t=${t.toFixed(1)}  out α ${o.alpha.toFixed(2)}  in α ${i.alpha.toFixed(2)}`), [o, i].filter((x) => x.alpha > 0.001));
+    }
+  } else if (MODE === 'live') {
+    const G = panel('live'); document.getElementById('grid').style.gridTemplateColumns = '1fr';
+    const sp = new D.Spring(); let last = performance.now(), phase = 0, target = 1;
+    const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; phase += dt; if (phase > 1.6) { phase = 0; target = 1 - target; }
+      sp.step(target, dt); draw(G, [D.lift(R, A, sp.x, sp.v, opts)]); requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+  }
+  window.PaperPreviewReady = true;
+})();
+</script>
+</body>
+</html>

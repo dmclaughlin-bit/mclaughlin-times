@@ -1,0 +1,76 @@
+/* slip.css: the lower-left text panel shown instead of the paper slip when the slip is too small on
+   screen (phones, narrow windows). Filled by DeskSlip.fillFallback(). Sits over the dark desk, so the
+   type is paper on ink. Square corners, no shadows. */
+
+.desk-slipfb {
+  --slipfb-paper: #F5F2EB;
+  --slipfb-vermilion: #D2462B;
+  box-sizing: border-box;
+  max-width: min(36rem, calc(100vw - 2rem));
+  margin: 0;
+  color: var(--slipfb-paper);
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  -webkit-font-smoothing: antialiased;
+}
+.desk-slipfb[hidden] { display: none; }
+.desk-slipfb *, .desk-slipfb *::before, .desk-slipfb *::after { box-sizing: border-box; }
+
+.desk-slipfb__kicker {
+  margin: 0 0 0.45rem;
+  font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--slipfb-vermilion);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-slipfb__title {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.45rem, 1.1rem + 1.4vw, 2.3rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.desk-slipfb__summary {
+  margin: 0.5rem 0 0;
+  max-width: 34em;
+  font-size: clamp(0.95rem, 0.88rem + 0.3vw, 1.12rem);
+  line-height: 1.4;
+  opacity: 0.86;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .desk-slipfb__kicker { font-size: 0.66rem; letter-spacing: 0.14em; }
+  .desk-slipfb__summary { -webkit-line-clamp: 2; line-clamp: 2; }
+}
+@media (max-height: 460px) {
+  .desk-slipfb__summary { display: none; }
+}
+.desk-slipfb__hint {
+  margin: 0.55rem 0 0;
+  font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+@media (max-height: 460px) {
+  .desk-slipfb__hint { display: none; }
+}
